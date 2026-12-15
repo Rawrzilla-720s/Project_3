@@ -1,0 +1,5 @@
+api/config.local.php
+*.sqlite
+.DS_Store
+node_modules/
+.taste-skill/
