@@ -149,3 +149,12 @@ npm run test:api      # 56 API tests against a throwaway SQLite copy (local only
 - The difficulty bands exist twice, in `js/generator.js` and `api/puzzle_rules.php`, and must be changed together. See the D5 refactor plan in `docs/QA_INDEX.md`.
 - A run started while signed out stays in that visit, even if you sign in before solving it.
 - Local tests use SQLite (`tests/`); only Codd's MySQL is the real database.
+
+## Checking the data
+
+Run the verification queries on Codd using the MySQL command line:
+
+    mysql -h "$PUZZLE_DB_HOST" -P "$PUZZLE_DB_PORT" -u "$PUZZLE_DB_USER" -p "$PUZZLE_DB_NAME" < database/verify.sql
+
+The first three queries check for data integrity violations.
+The fourth displays the ordered leaderboard.
