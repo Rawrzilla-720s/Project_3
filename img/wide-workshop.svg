@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 400" width="1600" height="400" preserveAspectRatio="xMidYMid slice">
+  <!-- Toy Workshop, wide: original artwork for this project, a panorama of the tile picture -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4a2c"/>
+      <stop offset="1" stop-color="#5a3420"/>
+    </linearGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14284a"/>
+      <stop offset="1" stop-color="#3a5c88"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#ffe6a8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bench" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9824f"/>
+      <stop offset="1" stop-color="#8d5d34"/>
+    </linearGradient>
+    <symbol id="gear" viewBox="-50 -50 100 100">
+      <g fill="currentColor">
+        <circle r="34"/>
+        <rect x="-8" y="-48" width="16" height="20" rx="2"/><rect x="-8" y="28" width="16" height="20" rx="2"/>
+        <rect x="-48" y="-8" width="20" height="16" rx="2"/><rect x="28" y="-8" width="20" height="16" rx="2"/>
+        <rect x="-8" y="-48" width="16" height="20" rx="2" transform="rotate(45)"/><rect x="-8" y="28" width="16" height="20" rx="2" transform="rotate(45)"/>
+        <rect x="-48" y="-8" width="20" height="16" rx="2" transform="rotate(45)"/><rect x="28" y="-8" width="20" height="16" rx="2" transform="rotate(45)"/>
+      </g>
+      <circle r="13" fill="#3a2214"/>
+    </symbol>
+    <symbol id="lampshade" viewBox="0 0 60 70">
+      <rect x="29" y="0" width="2" height="34" fill="#2a1a10"/>
+      <path d="M8 56 L18 34 H42 L52 56 Z" fill="#2f6b4f"/>
+      <ellipse cx="30" cy="57" rx="10" ry="4" fill="#ffe6a8"/>
+    </symbol>
+  </defs>
+
+  <rect width="1600" height="400" fill="url(#wall)"/>
+  <!-- planks -->
+  <g stroke="#4a2a18" stroke-opacity="0.55" stroke-width="2">
+    <path d="M0 70 H1600 M0 150 H1600 M0 230 H1600"/>
+    <path d="M180 0 V70 M520 0 V70 M900 0 V70 M1280 0 V70 M340 70 V150 M760 70 V150 M1120 70 V150 M1480 70 V150 M120 150 V230 M600 150 V230 M1000 150 V230 M1400 150 V230"/>
+  </g>
+
+  <!-- lamp glow -->
+  <ellipse cx="560" cy="120" rx="300" ry="200" fill="url(#lamp)"/>
+  <ellipse cx="1120" cy="120" rx="300" ry="200" fill="url(#lamp)"/>
+
+  <!-- round window onto the snowy night, centred -->
+  <g>
+    <circle cx="820" cy="140" r="86" fill="#3a2214"/>
+    <circle cx="820" cy="140" r="74" fill="url(#night)"/>
+    <path d="M760 186 C790 166 850 166 880 186 L880 214 H760 Z" fill="#e3ecf5"/>
+    <path d="M800 168 l14 -34 l14 34 z" fill="#2f6b4f"/>
+    <circle cx="848" cy="104" r="12" fill="#fbf1cf"/>
+    <g fill="#ffffff"><circle cx="782" cy="110" r="2"/><circle cx="800" cy="92" r="1.6"/><circle cx="860" cy="140" r="1.8"/><circle cx="776" cy="150" r="1.5"/></g>
+    <path d="M820 66 V214 M746 140 H894" stroke="#3a2214" stroke-width="6"/>
+    <circle cx="820" cy="140" r="74" fill="none" stroke="#c9963f" stroke-width="5"/>
+  </g>
+
+  <!-- hanging lamps -->
+  <use href="#lampshade" xlink:href="#lampshade" x="530" y="0" width="60" height="70"/>
+  <use href="#lampshade" xlink:href="#lampshade" x="1090" y="0" width="60" height="70"/>
+
+  <!-- shelf with gifts, left -->
+  <rect x="160" y="150" width="400" height="12" fill="#3a2214"/>
+  <g>
+    <rect x="190" y="104" width="46" height="46" fill="#c9403a"/><rect x="209" y="104" width="8" height="46" fill="#f2c14e"/><rect x="190" y="123" width="46" height="8" fill="#f2c14e"/>
+    <rect x="250" y="116" width="34" height="34" fill="#2f6b4f"/><rect x="263" y="116" width="8" height="34" fill="#f4f8fc"/>
+    <rect x="298" y="96" width="40" height="54" fill="#3a5c88"/><rect x="314" y="96" width="8" height="54" fill="#f2c14e"/>
+    <rect x="352" y="112" width="44" height="38" fill="#f2c14e"/><rect x="370" y="112" width="8" height="38" fill="#c9403a"/>
+    <rect x="410" y="120" width="30" height="30" fill="#c9403a"/><rect x="421" y="120" width="8" height="30" fill="#f4f8fc"/>
+    <rect x="456" y="100" width="20" height="50" fill="#f4f8fc"/><rect x="456" y="112" width="20" height="6" fill="#c9403a"/><rect x="456" y="130" width="20" height="6" fill="#c9403a"/>
+  </g>
+
+  <!-- shelf with toys, right -->
+  <rect x="1080" y="150" width="380" height="12" fill="#3a2214"/>
+  <g>
+    <rect x="1100" y="110" width="40" height="40" fill="#f2c14e"/><text x="1120" y="140" font-family="Georgia, serif" font-size="28" font-weight="700" text-anchor="middle" fill="#3a2214">A</text>
+    <rect x="1150" y="118" width="32" height="32" fill="#3a5c88"/><text x="1166" y="142" font-family="Georgia, serif" font-size="22" font-weight="700" text-anchor="middle" fill="#f4f8fc">B</text>
+    <rect x="1192" y="110" width="40" height="40" fill="#c9403a"/><text x="1212" y="140" font-family="Georgia, serif" font-size="28" font-weight="700" text-anchor="middle" fill="#f4f8fc">C</text>
+    <rect x="1250" y="120" width="60" height="18" rx="4" fill="#2f6b4f"/><circle cx="1262" cy="144" r="7" fill="#1d2430"/><circle cx="1298" cy="144" r="7" fill="#1d2430"/>
+    <path d="M1340 150 v-60" stroke="#f4f8fc" stroke-width="10" stroke-linecap="round"/>
+    <path d="M1340 150 v-60" stroke="#c9403a" stroke-width="10" stroke-dasharray="8 8"/>
+    <path d="M1340 92 q0 -20 18 -20 q18 0 18 18" fill="none" stroke="#f4f8fc" stroke-width="10" stroke-linecap="round"/>
+    <path d="M1340 92 q0 -20 18 -20 q18 0 18 18" fill="none" stroke="#c9403a" stroke-width="10" stroke-dasharray="8 8"/>
+    <rect x="1400" y="104" width="44" height="46" fill="#2f6b4f"/><rect x="1418" y="104" width="8" height="46" fill="#f2c14e"/>
+  </g>
+
+  <!-- gears on the wall -->
+  <use href="#gear" xlink:href="#gear" x="610" y="190" width="110" height="110" style="color:#9aa7b4"/>
+  <use href="#gear" xlink:href="#gear" x="700" y="230" width="70" height="70" style="color:#c9963f"/>
+  <use href="#gear" xlink:href="#gear" x="940" y="200" width="90" height="90" style="color:#c9963f"/>
+  <use href="#gear" xlink:href="#gear" x="80" y="190" width="80" height="80" style="color:#9aa7b4"/>
+  <use href="#gear" xlink:href="#gear" x="1500" y="196" width="76" height="76" style="color:#9aa7b4"/>
+
+  <!-- workbench -->
+  <rect x="0" y="300" width="1600" height="26" fill="url(#bench)"/>
+  <rect x="0" y="326" width="1600" height="74" fill="#3a2214"/>
+  <g fill="#2a1a10"><rect x="200" y="326" width="16" height="74"/><rect x="800" y="326" width="16" height="74"/><rect x="1400" y="326" width="16" height="74"/></g>
+  <g fill="#c9963f"><circle cx="400" cy="362" r="4"/><circle cx="1000" cy="362" r="4"/><circle cx="1200" cy="362" r="4"/><circle cx="600" cy="362" r="4"/></g>
+
+  <!-- things on the bench -->
+  <g>
+    <rect x="300" y="262" width="38" height="38" fill="#c9403a"/><rect x="315" y="262" width="8" height="38" fill="#f2c14e"/>
+    <rect x="346" y="276" width="24" height="24" fill="#3a5c88"/>
+    <path d="M470 300 l16 -40 l16 40 z" fill="#2f6b4f"/><circle cx="486" cy="258" r="4" fill="#f2c14e"/>
+    <!-- the elf at work, centred -->
+    <g>
+      <rect x="836" y="250" width="40" height="50" rx="8" fill="#2f6b4f"/>
+      <circle cx="856" cy="236" r="16" fill="#f2c39a"/>
+      <path d="M838 230 Q856 196 884 210 L874 226 Z" fill="#c9403a"/>
+      <circle cx="886" cy="210" r="5" fill="#f4f8fc"/>
+      <rect x="838" y="226" width="36" height="6" fill="#f4f8fc"/>
+      <circle cx="850" cy="238" r="2" fill="#2a1a10"/><circle cx="862" cy="238" r="2" fill="#2a1a10"/>
+      <path d="M850 245 q6 4 12 0" fill="none" stroke="#2a1a10" stroke-width="1.5"/>
+    </g>
+    <rect x="1020" y="270" width="54" height="30" fill="#f2c14e"/><rect x="1043" y="270" width="8" height="30" fill="#2f6b4f"/>
+    <path d="M1150 300 h40 l-6 -26 h-28 z" fill="#9aa7b4"/><rect x="1166" y="262" width="8" height="14" fill="#3a2214"/>
+  </g>
+</svg>
