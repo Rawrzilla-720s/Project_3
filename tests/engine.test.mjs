@@ -205,3 +205,46 @@ test('theme precedence: saved preference beats earned aurora beats time of day',
   assert.equal(resolveTheme({ mode: 'auto', earned: 'aurora', hour: 12 }).name, 'aurora');
   assert.equal(resolveTheme({ mode: 'auto', earned: 'time', hour: 12 }).name, 'day');
 });
+
+// Additional engine verification tests.
+
+test('generate is deterministic across sizes and difficulties', () => {
+  for (const size of [3, 4]) {
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const options = { size, difficulty, seed: 2026 };
+      const first = generate(options).board;
+      const second = generate(options).board;
+
+      assert.deepEqual(first, second);
+    }
+  }
+});
+
+test('heuristic never exceeds A* solution length for 30 seeded boards', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const difficulty = ['easy', 'medium', 'hard'][seed % 3];
+    const board = generate({ size: 3, difficulty, seed }).board;
+    const result = astar(board, { budget: 200000 });
+
+    assert.equal(result.status, 'solved');
+    assert.ok(heuristic(board) <= result.length, `Seed ${seed}`);
+  }
+});
+
+test('4x4 board accepts only tiles adjacent to the blank', () => {
+  const board = parseTiles('1,2,3,4,5,0,6,7,8,9,10,11,12,13,14,15', 4);
+  const adjacent = [1, 4, 6, 9];
+  const before = serialize(board);
+
+  for (let index = 0; index < 16; index++) {
+    const result = moveTile(board, index);
+
+    if (adjacent.includes(index)) {
+      assert.ok(result, `Index ${index} should move`);
+    } else {
+      assert.equal(result, null, `Index ${index} should be refused`);
+    }
+
+    assert.equal(serialize(board), before);
+  }
+});
