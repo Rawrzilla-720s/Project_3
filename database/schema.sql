@@ -1,18 +1,6 @@
--- Elf AI Workshop: Fifteen Puzzle schema (MySQL 5.7+ / 8.x, InnoDB, utf8mb4)
---
--- Hand-written for the course-assigned database on Codd. Run it with the MySQL CLI:
---
---   mysql -h "$PUZZLE_DB_HOST" -P "$PUZZLE_DB_PORT" -u "$PUZZLE_DB_USER" -p "$PUZZLE_DB_NAME" < database/schema.sql
---
--- There is deliberately no CREATE DATABASE or USE line: the database name comes from the
--- course assignment and is selected on the command line above.
---
--- Tables, grouped by the assignment's four required areas:
---   User management ... users, user_auth, profiles, preferences
---   Game sessions ..... game_sessions, magic_ledger
---   Puzzle storage .... puzzles, solver_runs
---   Analytics ......... analytics_events (plus solver_runs and game_sessions aggregates)
---   Track features .... gifts, user_gifts, story_chapters, story_progress
+-- Elf AI Workshop schema (MySQL, InnoDB, utf8mb4).
+-- Load into your assigned database (no CREATE DATABASE / USE on purpose):
+--   mysql -h HOST -P PORT -u USER -p DBNAME < database/schema.sql
 
 SET NAMES utf8mb4;
 
@@ -40,7 +28,7 @@ CREATE TABLE users (
   UNIQUE KEY uq_users_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Password hashes live apart from the public user row (password_hash(), bcrypt/argon).
+-- password hashes, kept apart from users
 CREATE TABLE user_auth (
   user_id          INT UNSIGNED NOT NULL,
   password_hash    VARCHAR(255) NOT NULL,
@@ -51,7 +39,7 @@ CREATE TABLE user_auth (
   CONSTRAINT fk_auth_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- magic_balance is a cached total; magic_ledger holds every change that produced it.
+-- magic_balance should equal the sum of magic_ledger
 CREATE TABLE profiles (
   user_id        INT UNSIGNED NOT NULL,
   display_name   VARCHAR(40)  NOT NULL,
@@ -77,9 +65,8 @@ CREATE TABLE preferences (
 
 -- ---------------------------------------------------------------- puzzle storage
 
--- One row per distinct starting board. tiles is the comma list read row by row, 0 = blank.
--- difficulty_value is the A*-verified optimal length when measure_method = 'astar_optimal',
--- otherwise the Manhattan + linear-conflict lower bound ('heuristic_bound').
+-- One row per starting board (tiles row by row, 0 = blank).
+-- difficulty_value: exact A* length, or a heuristic lower bound on big boards.
 CREATE TABLE puzzles (
   id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
   size              TINYINT UNSIGNED NOT NULL,
@@ -101,8 +88,7 @@ CREATE TABLE puzzles (
 
 -- ---------------------------------------------------------------- game sessions
 
--- Every run a signed-in player starts. status moves active -> completed | abandoned once.
--- moves and path are recomputed by the server from the submitted move list.
+-- active -> completed or abandoned, once
 CREATE TABLE game_sessions (
   id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id         INT UNSIGNED NOT NULL,
@@ -127,7 +113,7 @@ CREATE TABLE game_sessions (
   CONSTRAINT fk_session_puzzle FOREIGN KEY (puzzle_id) REFERENCES puzzles (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Every earn (+) and spend (-) of magic snowflakes.
+-- every snowflake earned (+) or spent (-)
 CREATE TABLE magic_ledger (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id     INT UNSIGNED NOT NULL,
@@ -141,8 +127,7 @@ CREATE TABLE magic_ledger (
   CONSTRAINT fk_ledger_session FOREIGN KEY (session_id) REFERENCES game_sessions (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- One row per BFS / DFS / A* run in the solver lab. A cutoff has no solution_length.
--- Solver runs never create or complete a game session.
+-- solver lab runs; a cutoff has no solution
 CREATE TABLE solver_runs (
   id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id          INT UNSIGNED NULL,
@@ -165,7 +150,7 @@ CREATE TABLE solver_runs (
 
 -- ---------------------------------------------------------------- analytics
 
--- Player behaviour and system performance: generation time, API save time, rejections.
+-- timings and events
 CREATE TABLE analytics_events (
   id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id      INT UNSIGNED NULL,
@@ -187,7 +172,7 @@ CREATE TABLE gifts (
   PRIMARY KEY (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- The composite primary key is the duplicate guard: a gift can be earned once per player.
+-- one of each gift per player
 CREATE TABLE user_gifts (
   user_id     INT UNSIGNED NOT NULL,
   gift_code   VARCHAR(20)  NOT NULL,

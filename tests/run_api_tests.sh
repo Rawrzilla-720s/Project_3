@@ -1,7 +1,5 @@
 #!/bin/sh
-# Runs tests/api_test.php against the real PHP endpoints, backed by a throwaway SQLite copy of
-# the schema (tests/schema_sqlite.sql). For local checks only; Codd uses MySQL.
-#   sh tests/run_api_tests.sh
+# Local API tests against a throwaway SQLite database.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DB=$(mktemp -t elf_api_test).sqlite

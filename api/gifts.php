@@ -1,7 +1,6 @@
 <?php
 // GET api/gifts.php -> {gifts:[{code, name, description, earned, earned_at}]}
-// The catalog is public; earned flags need a signed-in player. Gifts are only written by
-// sessions.php when a run completes, so there is no POST here.
+// Gifts are awarded in sessions.php, so no POST here.
 
 require_once __DIR__ . '/lib.php';
 

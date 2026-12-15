@@ -1,7 +1,6 @@
 <?php
 // POST api/preferences.php {theme_mode, show_numbers, reduce_motion, default_mode, default_size}
-// Saves the signed-in player's preferences; the page reads them back from GET api/auth.php.
-// Sound is never stored as "on": audio only starts from a click in the current visit.
+// Read back through GET api/auth.php. Sound is never saved as on.
 
 require_once __DIR__ . '/lib.php';
 

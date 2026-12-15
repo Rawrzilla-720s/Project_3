@@ -1,6 +1,4 @@
-// Runs searches off the main thread. Messages in: { id, type: 'solve'|'generate'|'hint', ... }.
-// Messages out: { id, type: 'progress', expanded, frontier } while a search runs, then
-// { id, type: 'done', result } or { id, type: 'error', message }.
+// Runs searches off the main thread. Replies with progress, then done or error.
 
 import { SOLVERS, hint } from './solvers.js';
 import { generate } from './generator.js';

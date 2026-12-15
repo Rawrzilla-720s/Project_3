@@ -1,12 +1,6 @@
 <?php
-// Shared helpers for every endpoint: JSON responses, input validation, the PDO connection,
-// PHP sessions, CSRF and analytics logging.
-//
-// Response contract (all endpoints):
-//   success  { "ok": true,  "data": { ... } }                                   HTTP 200 / 201
-//   failure  { "ok": false, "error": { "code": "...", "message": "...", "field": "..."? } }
-//   codes    bad_json 400 · validation 422 · auth_required 401 · csrf 403 · forbidden 403
-//            not_found 404 · method 405 · conflict 409 · locked 429 · db_unavailable 503 · server 500
+// Shared helpers: JSON responses, validation, DB, sessions, CSRF, analytics.
+// Responses: { ok: true, data } or { ok: false, error: { code, message, field? } }.
 
 declare(strict_types=1);
 
@@ -24,8 +18,7 @@ header('X-Content-Type-Options: nosniff');
 
 set_exception_handler(function (Throwable $e) {
     error_log('[elf-api] ' . get_class($e) . ': ' . $e->getMessage());
-    // A failed connection is answered in db() with 503. Reaching here means a query failed
-    // on a working connection: a server bug, not an outage, so it must not claim one.
+    // Connection failures are a 503 in db(); this is a failed query, so 500.
     if ($e instanceof PDOException) {
         fail(500, 'server', 'A database query failed. Nothing was saved.');
     }
@@ -70,14 +63,14 @@ function require_method(string ...$allowed): string
 
 // ---------------------------------------------------------------- input
 
-/** Reads a JSON object body. Malformed JSON is rejected, never coerced. */
+// Malformed JSON is rejected.
 function read_json(): array
 {
     $raw = file_get_contents('php://input');
     if ($raw === false || strlen($raw) > 300000) {
         fail(400, 'bad_json', 'Request body is missing or too large.');
     }
-    // sendBeacon posts text/plain; it carries the same JSON.
+    // sendBeacon sends text/plain
     $data = json_decode($raw, true);
     if (!is_array($data) || json_last_error() !== JSON_ERROR_NONE) {
         fail(400, 'bad_json', 'Request body must be a JSON object.');
@@ -101,7 +94,7 @@ function field_string(array $in, string $key, int $min, int $max, ?string $patte
     return $v;
 }
 
-/** Integers only: 12 passes, "12", 12.5 and true are rejected. */
+// Real integers only: "12", 12.5 and true are rejected.
 function field_int(array $in, string $key, int $min, int $max): int
 {
     if (!isset($in[$key]) || !is_int($in[$key])) {
@@ -165,7 +158,7 @@ function db(): PDO
     }
     $cfg = app_config();
 
-    // App-scoped failure for the F1 demo: this request refuses to open its own connection.
+    // testing hook, see config.php
     $simulate = $_SERVER['HTTP_X_SIMULATE'] ?? '';
     if ($cfg['allow_simulation'] && $simulate === 'db-down') {
         fail(503, 'db_unavailable', 'The database is unavailable (simulated). Nothing was saved.');
@@ -193,7 +186,7 @@ function db(): PDO
     return $pdo;
 }
 
-/** Prepared statement helper. Integers are bound as integers (needed for LIMIT). */
+// Prepared statement; ints bound as ints for LIMIT.
 function q(string $sql, array $params = []): PDOStatement
 {
     $stmt = db()->prepare($sql);
@@ -221,7 +214,7 @@ function now(): string
     return gmdate('Y-m-d H:i:s');
 }
 
-/** Analytics never breaks the request it is measuring. */
+// Logging must never break the request.
 function log_event(string $type, ?int $userId, ?string $detail = null, ?float $durationMs = null): void
 {
     try {
@@ -263,7 +256,7 @@ function csrf_token(): string
     return $_SESSION['csrf'];
 }
 
-/** Every POST must echo the session's token (header, or body field for sendBeacon). */
+// POSTs must send the CSRF token (header, or body for sendBeacon).
 function require_csrf(?array $body = null): void
 {
     start_session();
@@ -290,7 +283,7 @@ function require_user(): int
 
 // ---------------------------------------------------------------- shared records
 
-/** Finds or inserts the puzzle row for a board. Returns its id. */
+// Find or insert the puzzle row; returns its id.
 function upsert_puzzle(int $size, array $tiles, string $method, int $value, ?string $path, ?int $seed, ?int $userId): int
 {
     $csv = implode(',', $tiles);
@@ -298,7 +291,7 @@ function upsert_puzzle(int $size, array $tiles, string $method, int $value, ?str
     $row = q('SELECT id, measure_method FROM puzzles WHERE size = ? AND tiles_hash = ?', [$size, $hash])->fetch();
     $label = difficulty_label($size, $method, $value);
     if ($row) {
-        // An exact optimum replaces an estimate, never the other way round.
+        // exact value replaces an estimate, not the reverse
         if ($row['measure_method'] !== 'astar_optimal' && $method === 'astar_optimal') {
             q('UPDATE puzzles SET measure_method = ?, difficulty_value = ?, difficulty = ?, solution_path = ? WHERE id = ?',
                 [$method, $value, $label, $path, (int) $row['id']]);
@@ -318,10 +311,7 @@ function upsert_puzzle(int $size, array $tiles, string $method, int $value, ?str
     }
 }
 
-/**
- * Checks a client's difficulty claim against the server's own measurement.
- * Returns [method, value, label, optimalPathOrNull] or fails with 422.
- */
+// Re-measures the client's difficulty claim; 422 if it doesn't match.
 function verify_difficulty(array $tiles, int $size, array $in): array
 {
     $method = field_enum($in, 'measure_method', ['astar_optimal', 'heuristic_bound']);

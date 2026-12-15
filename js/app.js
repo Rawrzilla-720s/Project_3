@@ -1,9 +1,5 @@
-// Page controller. Owns all client state (the `state` object below), turns input into
-// state transitions through js/puzzle.js, renders, and talks to PHP only through js/api.js.
-//
-//   input (click / key / swipe) -> tryTile / tryBlankMove -> puzzle.applyMove (pure)
-//   -> commit() updates state.run -> render() -> on solve, finish() -> api.completeSession
-//   -> PHP replays the moves -> MySQL -> response drives magic, gifts, story, theme
+// Page controller. All client state lives in `state`; moves go through puzzle.js,
+// server calls go through api.js.
 
 import { goal, isGoal, applyMove, moveTile, movableIndices, parseTiles, serialize, isSolvable,
          isPermutation, heuristic, newSeed, OPPOSITE } from './puzzle.js';
@@ -26,23 +22,23 @@ const MAGIC_CAP = { easy: 3, medium: 2, hard: 1 };
 const PREVIEW_MS = 3000;
 const RECORDED_BOARD = { size: 3, tiles: '5,3,8,7,4,2,1,0,6' }; // seed 2026, optimal 19
 
-// ---------------------------------------------------------------- state (single owner)
+// ---------------------------------------------------------------- state
 
 const state = {
   online: null,            // null unknown, true reachable, false unreachable
   user: null, profile: null, prefs: null,
   settings: { mode: 'snowfall', size: 4, difficulty: 'medium', showNumbers: true },
-  puzzle: null,            // { start, seed, label, requested, method, value, solutionPath, hit, mode }
-  run: null,               // { board, path, status, startedAt, elapsed, sessionId, sessionPromise, magicUsed, assisted, h0 }
-  visitMagic: 3,           // guests: in-memory only
-  visitResults: [],        // results that could not be saved this visit
+  puzzle: null,
+  run: null,
+  visitMagic: 3,           // guests only, not saved
+  visitResults: [],        // unsaved results this visit
   lastCompletedSession: null,
   lab: { key: '', results: [], running: false },
 };
 
 const sound = new Soundscape();
 const $ = (id) => document.getElementById(id);
-// A set of radio buttons used like a <select>: read or set .value, listen for 'change'.
+// Lets a radio group be used like a <select>.
 function radioGroup(name) {
   const inputs = [...document.querySelectorAll(`input[type="radio"][name="${name}"]`)];
   return {
@@ -90,12 +86,12 @@ function say(el, text, tone = '') {
 }
 const fmtTime = (ms) => (ms / 1000).toFixed(1) + ' s';
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-// Stored times are UTC "YYYY-MM-DD HH:MM:SS"; show the date in the reader's locale.
+// Server times are UTC.
 const fmtDate = (s) => { const d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? String(s).slice(0, 10) : dateFormat.format(d); };
 const pct = (x) => (x === null || x === undefined ? '–' : Math.round(x * 100) + '%');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const signedIn = () => !!state.user;
-const dirWord = { U: 'down', D: 'up', L: 'right', R: 'left' }; // blank direction -> the tile's direction
+const dirWord = { U: 'down', D: 'up', L: 'right', R: 'left' }; // blank dir -> tile dir
 
 function blankNeighbour(board, dir) {
   const b = board.tiles.indexOf(0);
@@ -109,14 +105,13 @@ let tileEls = new Map();
 function buildBoard() {
   const { size } = state.puzzle.start;
   const art = MODES[state.puzzle.mode].art;
-  // The stage around the board takes the colours of this board's artwork.
   document.documentElement.dataset.mode = state.puzzle.mode;
   $('modeTitle').textContent = MODES[state.puzzle.mode].name;
   syncThemeColor();
   els.board.replaceChildren();
   tileEls = new Map();
   els.board.classList.remove('solved');
-  els.board.classList.add('instant'); // new tiles appear in place; only real moves animate
+  els.board.classList.add('instant'); // no slide-in on a new board
   for (let v = 0; v < size * size; v++) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -168,7 +163,7 @@ function renderBoard() {
   els.board.classList.toggle('solved', solved);
   els.board.classList.toggle('hide-numbers', !state.settings.showNumbers);
   if (els.board.classList.contains('instant')) {
-    void els.board.offsetWidth; // apply positions before transitions come back
+    void els.board.offsetWidth; // force layout
     els.board.classList.remove('instant');
   }
 }
@@ -261,7 +256,7 @@ function newRun() {
   sound.setComplexity(0);
 }
 
-/** Abandons the current server run, if any. The run gets no completion record. */
+// Marks the current server run abandoned, if there is one.
 function abandonCurrent() {
   const run = state.run;
   if (run && run.sessionId && run.status !== 'solved') {
@@ -300,7 +295,7 @@ function resetRun() {
   say(els.status, 'Back to the starting board. Moves, timer and this run\'s magic uses are reset.');
 }
 
-/** Creates the server record on the first move (or first magic use) of a signed-in run. */
+// Server run is created on the first move or magic use.
 function ensureSession() {
   const run = state.run;
   if (!signedIn() || run.sessionPromise) return run.sessionPromise;
@@ -427,7 +422,7 @@ async function finish() {
   winNote(parts.join(' '));
 }
 
-// The solve moment: the finished picture, the result, and the next two choices.
+// ---------------------------------------------------------------- solve card
 const DIFF_ORDER = ['easy', 'medium', 'hard'];
 const SIZE_ORDER = [3, 4, 6, 8, 10];
 function nextChallenge() {
@@ -450,7 +445,6 @@ function showWin({ moves, timeMs, optimal, efficiency, estimate }) {
   nextBtn.hidden = !next;
   if (next) nextBtn.textContent = next.text;
   els.win.hidden = false;
-  // Keyboard players land on the next action instead of a board that no longer moves.
   requestAnimationFrame(() => $('winNewBtn').focus({ preventScroll: true }));
 }
 function winNote(text) { els.winDetail.textContent = text; }
@@ -566,7 +560,7 @@ document.addEventListener('keydown', (e) => {
   if (!dir || currentTab() !== 'play') return;
   const t = document.activeElement;
   const onBoard = els.board.contains(t);
-  if (!onBoard && t !== document.body) return; // leave arrows alone in selects and fields
+  if (!onBoard && t !== document.body) return; // don't steal arrows from form fields
   e.preventDefault();
   tryBlankMove(dir);
   if (onBoard) {
@@ -576,7 +570,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Reset and New Puzzle throw away a run in progress, so the first press asks and the second acts.
+// Mid-run, Reset and New Puzzle need a second press.
 function confirmDiscard(btn, confirmText, action) {
   const run = state.run;
   const inProgress = run && run.status === 'playing' && run.path.length > 0;
@@ -643,7 +637,6 @@ function reducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches || (state.prefs && state.prefs.reduce_motion);
 }
 
-// The browser bar matches the header, which wears the current mode's colours.
 function syncThemeColor() {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--s-bg').trim();
 }
@@ -666,7 +659,7 @@ function applyTheme() {
   els.themeNote.textContent = `${cap(theme.name)} theme`;
   els.themeNote.title = theme.name === 'aurora' ? why : theme.reason;
 }
-setInterval(applyTheme, 60000); // crosses 06:00 / 18:00 without a reload
+setInterval(applyTheme, 60000); // picks up 06:00 / 18:00
 
 // ---------------------------------------------------------------- connection
 
@@ -751,7 +744,7 @@ function readLabBoard() {
   return problem ? null : board;
 }
 
-// The lab's board and size live in the address (?board=…&size=…), so a comparison can be linked and reloaded.
+// Keep the lab board in the URL so it survives a reload.
 function syncLabUrl() {
   const q = new URLSearchParams(location.search);
   q.set('board', lab.board.value.replace(/\s+/g, ''));
@@ -857,7 +850,6 @@ function drawLabChart(results) {
   svg.replaceChildren();
   if (!results.length) { svg.setAttribute('aria-label', 'No runs yet'); return; }
   const NS = 'http://www.w3.org/2000/svg';
-  // Leave room on the right for the longest value label, e.g. "200,000 (cutoff)".
   const rowH = 26, left = 44, width = 320;
   svg.setAttribute('viewBox', `0 0 520 ${results.length * rowH + 10}`);
   const maxLog = Math.max(...results.map((r) => Math.log10(Math.max(1, r.expanded) + 1)), 1);
@@ -996,7 +988,6 @@ function drawEffChart(rows) {
   svg.replaceChildren();
   if (!rows.length) { svg.setAttribute('aria-label', 'No verified runs yet'); return; }
   const NS = 'http://www.w3.org/2000/svg';
-  // left leaves room for the "100%" label in the number font.
   const W = 520, H = 140, pad = 20, left = 48, step = rows.length > 1 ? (W - left - pad) / (rows.length - 1) : 0;
   const y = (e) => H - pad - e * (H - pad * 2);
   const axis = document.createElementNS(NS, 'path');
@@ -1226,8 +1217,7 @@ showTab();
 renderLab();
 connect().then(() => newPuzzle());
 
-// Exposed for the browser console during the demo (read-only snapshot).
+// Console helpers for debugging.
 window.elfState = () => JSON.parse(JSON.stringify({ run: state.run, puzzle: state.puzzle, user: state.user, profile: state.profile }));
-// Kept so the solved board can be inspected or reproduced from the console.
 window.elfGoal = goal;
 window.elfCheck = { isPermutation, isSolvable, difficultyLabel };

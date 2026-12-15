@@ -1,15 +1,12 @@
 <?php
-// Server-side copy of the puzzle rules. The browser is never trusted: every board, move list
-// and solver result is re-checked here before it is written to MySQL.
-//
-// Board: array of ints read row by row, 0 = blank. Moves: one letter per step, the direction
-// the BLANK travels (U, D, L, R). Mirrors js/puzzle.js; tests/api_test.php checks both agree.
+// Server copy of the puzzle rules (mirrors js/puzzle.js). Everything from the browser is re-checked.
+// Board: ints row by row, 0 = blank. Moves: direction the blank travels (U, D, L, R).
 
 const PUZZLE_SIZES = [3, 4, 6, 8, 10];
 const PUZZLE_MODES = ['snowfall', 'aurora', 'workshop'];
 const PUZZLE_DIFFICULTIES = ['easy', 'medium', 'hard'];
 
-/** Parses "1,2,3,...,0". Returns the int array, or null unless it is a permutation of 0..n*n-1. */
+// Parses "1,2,...,0"; null unless it's a permutation.
 function parse_tiles($raw, int $size): ?array
 {
     if (!is_string($raw) || strlen($raw) > 400 || !in_array($size, PUZZLE_SIZES, true)) {
@@ -49,12 +46,7 @@ function is_goal(array $tiles): bool
     return $tiles === goal_tiles((int) sqrt(count($tiles)));
 }
 
-/**
- * Parity rule. Odd width: solvable iff the inversion count is even.
- * Even width: every vertical blank move changes inversions by (size-1), an odd number, and the
- * blank's row by one, so (inversions + blank row from the top) keeps its parity. The goal has
- * 0 inversions and the blank on row size-1, so that sum must be odd.
- */
+// Odd width: inversions even. Even width: inversions + blank row (from top) odd.
 function is_solvable(array $tiles, int $size): bool
 {
     $inv = 0;
@@ -76,7 +68,7 @@ function is_solvable(array $tiles, int $size): bool
     return ($inv + $blankRow) % 2 === 1;
 }
 
-/** Applies a move string. Returns the new board, or null at the first illegal step. */
+// null at the first illegal move.
 function apply_path(array $tiles, int $size, string $path): ?array
 {
     $blank = array_search(0, $tiles, true);
@@ -98,7 +90,7 @@ function apply_path(array $tiles, int $size, string $path): ?array
     return $tiles;
 }
 
-/** Manhattan distance plus linear conflicts. Admissible: never above the optimal move count. */
+// Manhattan + linear conflict; never overestimates.
 function heuristic(array $tiles, int $size): int
 {
     $md = 0;
@@ -118,7 +110,6 @@ function linear_conflict(array $tiles, int $size): int
 {
     $extra = 0;
     for ($line = 0; $line < $size; $line++) {
-        // Row $line: tiles whose goal row is this row, listed by current column -> goal column.
         $row = [];
         $col = [];
         for ($k = 0; $k < $size; $k++) {
@@ -136,7 +127,7 @@ function linear_conflict(array $tiles, int $size): int
     return $extra;
 }
 
-/** Goal positions in current order. Removes the most-conflicting tile until none conflict; 2 moves each. */
+// 2 moves per tile removed to clear the conflicts.
 function line_conflict_cost(array $goals): int
 {
     $cost = 0;
@@ -165,11 +156,7 @@ function line_conflict_cost(array $goals): int
     return $cost;
 }
 
-/**
- * Difficulty bands. 'astar_optimal' values are exact optimal lengths (3x3, 4x4);
- * 'heuristic_bound' values are the admissible heuristic, a lower bound (larger boards).
- * Same table as DIFFICULTY_BANDS in js/generator.js.
- */
+// Keep in sync with DIFFICULTY_BANDS in js/generator.js.
 function difficulty_band(int $size, string $method): array
 {
     if ($method === 'astar_optimal') {
@@ -187,7 +174,7 @@ function difficulty_band(int $size, string $method): array
     return ['easy' => [$size, 3 * $size], 'medium' => [3 * $size + 1, 7 * $size], 'hard' => [7 * $size + 1, 60 * $size]];
 }
 
-/** Label for a measured value; values outside every band clamp to the nearest end. */
+// Out-of-range values clamp to the nearest band.
 function difficulty_label(int $size, string $method, int $value): string
 {
     $bands = difficulty_band($size, $method);
@@ -207,16 +194,12 @@ function difficulty_rank(string $label): int
     return array_search($label, PUZZLE_DIFFICULTIES, true);
 }
 
-/** Magic allowance per run: harder puzzles allow fewer uses. */
 function magic_cap(string $difficulty): int
 {
     return ['easy' => 3, 'medium' => 2, 'hard' => 1][$difficulty];
 }
 
-/**
- * Performance theme rule. Average efficiency (optimal / moves) over the player's last three
- * completed runs with a verified optimum. At or above 0.85 earns the Aurora theme.
- */
+// Aurora theme if the last 3 verified runs average >= 0.85 efficiency.
 const AURORA_THRESHOLD = 0.85;
 
 function performance_theme(array $efficiencies): array
@@ -224,7 +207,7 @@ function performance_theme(array $efficiencies): array
     if (count($efficiencies) < 3) {
         return ['time', 'fewer than 3 verified runs'];
     }
-    // Rounded to the column's 4 decimals so 0.85 exactly is not lost to float error.
+    // round to 4 places so 0.85 isn't lost to float error
     $avg = round(array_sum($efficiencies) / count($efficiencies), 4);
     $text = sprintf('avg efficiency %.2f over last 3 runs', $avg);
     return $avg >= AURORA_THRESHOLD ? ['aurora', $text . ' >= 0.85'] : ['time', $text . ' < 0.85'];

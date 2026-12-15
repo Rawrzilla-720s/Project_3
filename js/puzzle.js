@@ -1,9 +1,5 @@
-// Puzzle rules: pure functions, no DOM. Used by the page, the solver worker and the Node tests.
-//
-// A board is { size, tiles } where tiles is an array read row by row and 0 is the blank.
-// Invariant (checked by assertBoard): tiles is a permutation of 0..size*size-1 with exactly one
-// blank, and the board is solvable. Every function that returns a board keeps it true.
-// Moves are written as the direction the BLANK travels: U, D, L, R (api/puzzle_rules.php agrees).
+// Puzzle rules, no DOM. Board = { size, tiles }, row by row, 0 is the blank.
+// Moves are the direction the blank travels: U, D, L, R.
 
 export const SIZES = [3, 4, 6, 8, 10];
 export const OPPOSITE = { U: 'D', D: 'U', L: 'R', R: 'L' };
@@ -32,9 +28,8 @@ export function inversions(tiles) {
   return inv;
 }
 
-// Odd width: inversions must be even. Even width: a vertical move shifts a tile past size-1
-// others (an odd number) and moves the blank one row, so inversions + blank row keeps its
-// parity; the goal has 0 + (size-1), which is odd.
+// Odd width: inversions must be even.
+// Even width: inversions + blank row (from top) must be odd.
 export function isSolvable(board) {
   const { size, tiles } = board;
   const inv = inversions(tiles);
@@ -68,7 +63,7 @@ export function parseTiles(text, size) {
 
 export const serialize = (board) => board.tiles.join(',');
 
-/** Tile indices that may slide into the blank (its orthogonal neighbours). */
+// Tiles next to the blank.
 export function movableIndices(board) {
   const { size, tiles } = board;
   const b = tiles.indexOf(0);
@@ -81,7 +76,7 @@ export function movableIndices(board) {
   return out;
 }
 
-/** Direction the blank travels when the tile at index slides, or null if it is not adjacent. */
+// Blank direction for sliding this tile, or null if it isn't adjacent.
 export function directionForTile(board, index) {
   const { size, tiles } = board;
   const b = tiles.indexOf(0);
@@ -92,7 +87,7 @@ export function directionForTile(board, index) {
   return null;
 }
 
-/** Applies one blank move. Returns a new board, or null when the move leaves the grid. */
+// Returns a new board, or null if the move leaves the grid.
 export function applyMove(board, dir) {
   const { size, tiles } = board;
   const b = tiles.indexOf(0);
@@ -109,7 +104,7 @@ export function applyMove(board, dir) {
   return { size, tiles: next };
 }
 
-/** Slides the tile at index if legal. Returns { board, dir } or null; the input is never changed. */
+// Returns { board, dir }, or null if the tile can't move.
 export function moveTile(board, index) {
   const dir = directionForTile(board, index);
   if (!dir) return null;
@@ -125,7 +120,6 @@ export function applyPath(board, path) {
   return cur;
 }
 
-/** Legal blank directions from this board. */
 export function legalDirections(board) {
   const { size, tiles } = board;
   const b = tiles.indexOf(0);
@@ -152,8 +146,7 @@ export function manhattan(board) {
   return d;
 }
 
-// Two tiles in their goal line but in reversed order: one must leave the line and come back,
-// 2 extra moves. Removing the most-conflicting tile first keeps the count admissible.
+// Linear conflict: two tiles reversed in their goal line cost 2 extra moves.
 function lineConflictCost(goals) {
   let cost = 0;
   const g = goals.slice();
@@ -189,12 +182,12 @@ export function linearConflict(board) {
   return extra;
 }
 
-/** Admissible estimate of the moves left: never above the optimal count. */
+// Never overestimates the moves left.
 export const heuristic = (board) => manhattan(board) + linearConflict(board);
 
 // ---------------------------------------------------------------- seeded randomness
 
-/** mulberry32: small seeded generator so a board can be reproduced from its seed. */
+// mulberry32, so a seed always gives the same board.
 export function rng(seed) {
   let a = seed >>> 0;
   return function () {

@@ -1,6 +1,5 @@
 <?php
-// Game-session lifecycle. The server owns it: one active run per player, and a run ends once.
-//
+// Game runs: one active run per player, and a run can only end once.
 // POST {action:"start", mode, size, tiles, difficulty, measure_method, solution_path?, seed?}
 //      -> 201 {session_id, puzzle_id, difficulty, difficulty_value, measure_method, magic_cap}
 // POST {action:"complete", session_id, path, time_ms}
@@ -49,7 +48,7 @@ if ($action === 'start') {
     $pdo->beginTransaction();
     $puzzleId = upsert_puzzle($size, $tiles, $measure, $value, $optimalPath, $seed, $uid);
     q('UPDATE puzzles SET times_played = times_played + 1 WHERE id = ?', [$puzzleId]);
-    // One active run per player: an older unfinished run becomes abandoned, with no result.
+    // an older unfinished run is abandoned
     q("UPDATE game_sessions SET status = 'abandoned', ended_at = ? WHERE user_id = ? AND status = 'active'", [now(), $uid]);
     q("INSERT INTO game_sessions (user_id, puzzle_id, mode, size, difficulty, status, optimal_length, started_at)
        VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
@@ -68,7 +67,6 @@ if ($action === 'start') {
     ], 201);
 }
 
-// Every other action names an existing run of this player.
 $sessionId = field_int($in, 'session_id', 1, PHP_INT_MAX);
 $session = q('SELECT s.*, p.tiles AS start_tiles FROM game_sessions s JOIN puzzles p ON p.id = s.puzzle_id
               WHERE s.id = ? AND s.user_id = ?', [$sessionId, $uid])->fetch();
@@ -95,7 +93,7 @@ if ($action === 'magic') {
     $cap = magic_cap($session['difficulty']);
     $pdo = db();
     $pdo->beginTransaction();
-    // Both conditional updates must succeed, or neither is kept.
+    // both updates or neither
     $spent = q('UPDATE profiles SET magic_balance = magic_balance - 1, updated_at = ? WHERE user_id = ? AND magic_balance >= 1', [now(), $uid])->rowCount();
     if ($spent !== 1) {
         fail(409, 'conflict', 'No magic snowflakes left. Solve a puzzle to earn more.', 'kind');
@@ -121,7 +119,7 @@ if ($session['status'] !== 'active') {
     fail(409, 'conflict', "This run is already {$session['status']}; a run is recorded once.");
 }
 
-// Replay every move from the stored starting board. The client's word is not enough.
+// Replay the moves from the stored start board.
 $size = (int) $session['size'];
 $start = array_map('intval', explode(',', $session['start_tiles']));
 $end = apply_path($start, $size, $path);
@@ -152,7 +150,6 @@ if ($n !== 1) {
     fail(409, 'conflict', 'This run was already recorded.');   // a duplicate submit lost the race
 }
 
-// Magic earned by real completions only.
 $earned = 1;
 q("INSERT INTO magic_ledger (user_id, session_id, delta, reason, created_at) VALUES (?, ?, 1, 'solve', ?)", [$uid, $sessionId, now()]);
 if ($efficiency !== null && $efficiency >= 0.9) {
@@ -192,7 +189,7 @@ function session_out(array $s): array
     return $s;
 }
 
-/** Inserts each newly met gift. The (user_id, gift_code) key turns a repeat into a no-op. */
+// Primary key (user_id, gift_code) stops duplicates.
 function award_gifts(int $uid, int $sessionId, array $session, int $moves, int $timeMs, ?int $optimal): array
 {
     $size = (int) $session['size'];

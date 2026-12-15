@@ -1,13 +1,5 @@
-// The only place the page talks to PHP. Every call resolves to one of four outcomes, so the UI
-// can tell the player the truth:
-//   { ok: true, data }                                       saved / read from MySQL
-//   { ok: false, kind: 'rejected', status, code, message, field }   the server said no (4xx)
-//   { ok: false, kind: 'db', message }                       503: database unavailable
-//   { ok: false, kind: 'timeout' | 'network', message }      the request never got an answer
-//
-// Failure simulation for the F1 demo (app-scoped, never touches Codd's MySQL service):
-//   ?simulate=db-down   adds X-Simulate: db-down, so PHP refuses to open its connection
-//   ?simulate=offline   points requests at a missing folder (network failure)
+// All calls to PHP. Results: { ok: true, data } or { ok: false, kind: 'rejected' | 'db' | 'timeout' | 'network' }.
+// Testing failures: ?simulate=db-down (API skips the DB) or ?simulate=offline (bad URL).
 
 const TIMEOUT_MS = 8000;
 const params = new URLSearchParams(location.search);
@@ -74,7 +66,7 @@ export const api = {
   story: () => call('story.php'),
   unlockChapter: (chapter, sessionId) => call('story.php', { method: 'POST', body: { chapter, session_id: sessionId } }),
 
-  /** Fire-and-forget abandon when the tab closes (fetch may be cut off; a beacon is not). */
+  // sendBeacon survives the tab closing.
   beaconAbandon(sessionId) {
     if (!navigator.sendBeacon || SIMULATE) return;
     const body = JSON.stringify({ action: 'abandon', session_id: sessionId, csrf });
@@ -82,7 +74,7 @@ export const api = {
   },
 };
 
-/** One sentence for the status line, never claiming a save that did not happen. */
+// Status line text for a failed save.
 export function describeFailure(res, what = 'This result') {
   if (res.kind === 'rejected') return `${what} was rejected: ${res.message}`;
   if (res.kind === 'db') return `${what} was not saved: the database is unavailable. It stays in this visit only.`;
@@ -90,7 +82,7 @@ export function describeFailure(res, what = 'This result') {
   return `${what} was not saved: the server could not be reached. It stays in this visit only.`;
 }
 
-/** Same, for reads: nothing to save, so only say what could not load and why. */
+// Same, for failed reads.
 export function describeLoad(res, what) {
   if (res.kind === 'rejected') return `${what} could not load: ${res.message}`;
   if (res.kind === 'db') return `${what} could not load: the database is unavailable.`;

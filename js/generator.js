@@ -1,22 +1,13 @@
-// Difficulty-targeted puzzle generation.
-//
-// How difficulty is measured (and verified by the server in api/puzzle_rules.php):
-//   3x3 and 4x4 -> the exact optimal solution length, found by A* (method "astar_optimal").
-//   larger, or when A* hits its budget -> Manhattan + linear conflict, an admissible lower
-//   bound on that length (method "heuristic_bound").
-//
-// How a board is made: a seeded walk of legal blank moves from the solved board, so every
-// board is solvable by construction. The walk is steered: while the heuristic is below the
-// target band it usually takes the move that raises it most, above the band the move that
-// lowers it, and otherwise a random legal move. The result is measured, and rejected and
-// retried until the measurement lands in the requested band.
+// Makes a board of a requested difficulty.
+// Seeded walk of legal moves from the goal, so every board is solvable. Then it's measured:
+// exact A* length on 3x3/4x4, heuristic lower bound on bigger boards.
 
 import { goal, applyMove, legalDirections, heuristic, OPPOSITE, rng, isSolvable, isGoal, newSeed } from './puzzle.js';
 import { astar } from './solvers.js';
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'];
 
-/** Same table as difficulty_band() in api/puzzle_rules.php. */
+// Keep in sync with difficulty_band() in api/puzzle_rules.php.
 export function difficultyBand(size, method) {
   if (method === 'astar_optimal') {
     if (size === 3) return { easy: [4, 10], medium: [11, 18], hard: [19, 31] };
@@ -39,7 +30,6 @@ export function difficultyLabel(size, method, value) {
 
 const MEASURE_BUDGET = { 3: 200000, 4: 120000 };
 
-/** Exact optimum when A* finishes within budget, else the heuristic bound. */
 export function measure(board) {
   if (board.size <= 4) {
     const run = astar(board, { budget: MEASURE_BUDGET[board.size] });
@@ -50,7 +40,6 @@ export function measure(board) {
   return { method: 'heuristic_bound', value: heuristic(board), path: null, expanded: 0 };
 }
 
-/** One steered step. Returns the chosen direction. */
 function steer(board, last, band, rand) {
   const dirs = legalDirections(board).filter((d) => d !== OPPOSITE[last]);
   const h = heuristic(board);
@@ -67,12 +56,7 @@ function steer(board, last, band, rand) {
   return dirs[Math.floor(rand() * dirs.length)];
 }
 
-/**
- * generate({ size, difficulty, seed }) ->
- *   { board, seed, difficulty (measured label), requested, method, value, solutionPath,
- *     walk, attempts, timeMs, hit }
- * hit is false when no attempt landed in the band; difficulty then reports what was measured.
- */
+// hit is false if no attempt landed in the band.
 export function generate({ size, difficulty, seed = newSeed(), maxAttempts = 30 }) {
   const t0 = Date.now();
   const rand = rng(seed);
@@ -98,7 +82,7 @@ export function generate({ size, difficulty, seed = newSeed(), maxAttempts = 30 
 
     let m = measure(board);
     let band = m.method === 'astar_optimal' ? exactBand : boundBand;
-    // Measured too easy: keep walking a few steered steps instead of starting over.
+    // too easy: keep walking instead of restarting
     for (let extra = 0; extra < 8 && m.value < band[0]; extra++) {
       for (let k = 0; k < 2; k++) {
         const dir = steer(board, last, [band[0], Infinity], rand);
@@ -122,7 +106,7 @@ export function generate({ size, difficulty, seed = newSeed(), maxAttempts = 30 
       timeMs: Date.now() - t0,
       hit: m.value >= band[0] && m.value <= band[1],
     };
-    if (!isSolvable(board)) throw new Error('generator produced an unsolvable board'); // cannot happen: legal moves only
+    if (!isSolvable(board)) throw new Error('generator produced an unsolvable board');
     if (out.hit) return out;
     const miss = m.value < band[0] ? band[0] - m.value : m.value - band[1];
     if (!closest || miss < closest.miss) closest = { out, miss };

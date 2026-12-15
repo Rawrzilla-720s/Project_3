@@ -1,8 +1,8 @@
 <?php
 // GET  api/story.php -> {level, chapters:[{chapter, title, unlocked, body?, requirement}]}
-//      Bodies are only sent for unlocked chapters.
+//      (bodies only for unlocked chapters)
 // POST api/story.php {chapter, session_id} -> unlock that chapter with a qualifying completed run.
-//      Asking for any chapter other than the next one is rejected and progress is unchanged.
+//      only the next chapter can be unlocked
 
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/story_rules.php';

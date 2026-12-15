@@ -1,11 +1,5 @@
-// BFS, DFS and A* for the sliding puzzle. Pure functions, no DOM: they run in the Web Worker
-// (js/solver-worker.js) so the page never freezes, and in the Node tests.
-//
-// Every search takes a budget: the most nodes it may expand. Hitting it returns
-// status "cutoff" with path null. A cutoff is never reported as a solution.
-//
-// Result: { algorithm, status: 'solved'|'cutoff', path, length, expanded, maxFrontier,
-//           timeMs, budget, depthLimit }
+// BFS, DFS and A*. No DOM, so they run in the worker and in Node tests.
+// Each search has a node budget; running out returns status "cutoff" with path null.
 
 import { applyMove, isGoal, heuristic, legalDirections, OPPOSITE, manhattan } from './puzzle.js';
 
@@ -37,11 +31,7 @@ function rebuild(parents, key) {
   return dirs.reverse().join('');
 }
 
-/**
- * Breadth-first search. Frontier: FIFO queue. Visited: Map state -> [parent, move].
- * Optimal (every move costs 1) but memory grows with every level, so it is only
- * practical on 3x3 boards and shallow 4x4 boards.
- */
+// BFS: optimal, but memory-heavy. Fine for 3x3 and shallow 4x4.
 export function bfs(board, { budget = 200000, onProgress } = {}) {
   const t0 = now();
   if (isGoal(board)) return result('bfs', 'solved', '', 0, 1, t0, budget);
@@ -56,7 +46,7 @@ export function bfs(board, { budget = 200000, onProgress } = {}) {
     if (expanded >= budget) return result('bfs', 'cutoff', null, expanded, maxFrontier, t0, budget);
     const tiles = queue[head];
     const key = keys[head];
-    queue[head] = undefined; // let the garbage collector take visited levels
+    queue[head] = undefined; // free memory
     head++;
     expanded++;
     if (onProgress && expanded % PROGRESS_EVERY === 0) onProgress(expanded, queue.length - head);
@@ -76,11 +66,7 @@ export function bfs(board, { budget = 200000, onProgress } = {}) {
   return result('bfs', 'cutoff', null, expanded, maxFrontier, t0, budget);
 }
 
-/**
- * Depth-limited depth-first search. Frontier: LIFO stack. Visited: Map state -> shallowest
- * depth seen, so a state is only re-explored when reached by a shorter route.
- * Finds A solution within depthLimit, not the shortest one.
- */
+// Depth-limited DFS: finds a solution, not necessarily the shortest.
 export function dfs(board, { budget = 200000, depthLimit = 40, onProgress } = {}) {
   const t0 = now();
   if (isGoal(board)) return result('dfs', 'solved', '', 0, 1, t0, budget, depthLimit);
@@ -98,7 +84,7 @@ export function dfs(board, { budget = 200000, depthLimit = 40, onProgress } = {}
 
     const cur = { size, tiles: node.tiles };
     const last = node.path[node.path.length - 1];
-    // Pushed in reverse so U is tried first; the order is fixed so runs are repeatable.
+    // fixed order so runs are repeatable
     const dirs = legalDirections(cur).filter((d) => d !== OPPOSITE[last]).reverse();
     for (const dir of dirs) {
       const next = applyMove(cur, dir);
@@ -115,7 +101,7 @@ export function dfs(board, { budget = 200000, depthLimit = 40, onProgress } = {}
   return result('dfs', 'cutoff', null, expanded, maxFrontier, t0, budget, depthLimit);
 }
 
-/** Binary min-heap ordered by f, then h (prefers nodes closer to the goal on ties). */
+// Min-heap on f, ties broken by h.
 class Heap {
   constructor() { this.items = []; }
   get size() { return this.items.length; }
@@ -152,11 +138,7 @@ class Heap {
   }
 }
 
-/**
- * A* with f = g + h, h = Manhattan distance + linear conflict (admissible and consistent),
- * so the first time the goal is popped its path is optimal. Frontier: binary heap.
- * Visited: Map state -> best g, with [parent, move] links for the path.
- */
+// A* with Manhattan + linear conflict. The heuristic is admissible, so the path is optimal.
 export function astar(board, { budget = 200000, onProgress, h = heuristic } = {}) {
   const t0 = now();
   const size = board.size;
@@ -170,7 +152,7 @@ export function astar(board, { budget = 200000, onProgress, h = heuristic } = {}
 
   while (heap.size) {
     const node = heap.pop();
-    if (node.g > bestG.get(node.key)) continue; // stale entry, a shorter route was found
+    if (node.g > bestG.get(node.key)) continue; // stale entry
     const cur = { size, tiles: node.tiles };
     if (isGoal(cur)) return result('astar', 'solved', rebuild(parents, node.key), expanded, maxFrontier, t0, budget);
     if (expanded >= budget) return result('astar', 'cutoff', null, expanded, maxFrontier, t0, budget);
@@ -195,10 +177,7 @@ export function astar(board, { budget = 200000, onProgress, h = heuristic } = {}
 
 export const SOLVERS = { bfs, dfs, astar };
 
-/**
- * Next-move advice for the Magic hint. Small boards: bounded A*, exact when it finishes.
- * Otherwise (or after a cutoff) a greedy step that lowers the heuristic, labelled as an estimate.
- */
+// Hint: bounded A* when it finishes, otherwise a greedy step (marked as an estimate).
 export function hint(board, { budget = 60000, avoid = null } = {}) {
   if (isGoal(board)) return null;
   if (board.size <= 4) {

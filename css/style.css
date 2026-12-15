@@ -1,6 +1,4 @@
-/* Elf AI Workshop. Sora for headings, Figtree for text, Martian Mono for numbers.
-   One accent per theme, hairline sections. The Play stage takes its colours from the tile artwork.
-   Themes are swapped with html[data-theme] = day | night | aurora (see js/theme.js). */
+/* Elf AI Workshop styles. Theme: html[data-theme] = day | night | aurora. */
 
 :root {
   --font: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -14,7 +12,7 @@
   --speed: 140ms;
   --board: clamp(340px, calc(100svh - 300px), 640px);
 
-  /* Day: snow white with pine green. */
+  /* day */
   --bg: #ffffff;
   --surface: #f3f5f7;
   --ink: #10151b;
@@ -31,7 +29,7 @@
   color-scheme: light;
 }
 
-/* Night: the navy of the tile artwork's sky. */
+/* night */
 html[data-theme="night"] {
   --bg: #0b1118;
   --surface: #121a23;
@@ -48,11 +46,11 @@ html[data-theme="night"] {
   color-scheme: dark;
 }
 
-/* At night the page ground follows the mode too, so the bands and the page share one temperature. */
+/* night ground per mode */
 html[data-theme="night"][data-mode="aurora"] { --bg: #08131a; --surface: #0e1d25; --line: #1f3038; --muted: #93aeb0; }
 html[data-theme="night"][data-mode="workshop"] { --bg: #130e0a; --surface: #1c1511; --line: #30251d; --muted: #b9a596; }
 
-/* Earned by performance: a night ground with the aurora's teal-green. */
+/* aurora (earned) */
 html[data-theme="aurora"] {
   --bg: #08151a;
   --surface: #0e2026;
@@ -170,7 +168,6 @@ img { display: block; max-width: 100%; }
 .btn-primary:disabled, .btn-primary:disabled:hover { background: var(--accent); border-color: var(--accent); }
 .btn-quiet:disabled, .btn-quiet:disabled:hover { background: transparent; border-color: transparent; }
 .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
-/* Two buttons side by side share one width, so their edges line up down the column. */
 .button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
@@ -201,7 +198,7 @@ input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; accent-color:
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 8px; }
 
-/* Segmented choice: radio buttons that read as one control. */
+/* segmented radios */
 .seg-row {
   display: flex; padding: 3px; gap: 2px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -224,7 +221,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .seg-row label:active span { transform: translateY(1px); }
 .seg-row input:checked + span { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 
-/* Mode choice: the three tile pictures themselves. */
+/* mode picker */
 .modes .mode-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .mode-opt { position: relative; display: grid; gap: 8px; cursor: pointer; align-content: start; }
 .mode-opt img {
@@ -242,10 +239,7 @@ legend { padding: 0; margin-bottom: 8px; }
 
 /* ---------------------------------------------------------------- the world: mode colours */
 
-/* Every screen wears the colours of the current board's artwork: sky navy for Snowfall
-   Village, polar night for Aurora Ridge, walnut for Toy Workshop. Light by day, dark at
-   night. The header, each tab's title band, the Play stage and the footer use .world;
-   everything inside reads the remapped variables. */
+/* .world sections take the current mode's colours (html[data-mode]). */
 :root {
   --s-bg: #e6edf5; --s-ink: #0b1a33; --s-muted: #4c5d74;
   --s-line: rgba(11, 26, 51, 0.12); --s-edge: rgba(11, 26, 51, 0.24);
@@ -285,7 +279,7 @@ html[data-theme="night"][data-mode="workshop"], html[data-theme="aurora"][data-m
 .stage { position: relative; overflow: hidden; padding: 24px 0 52px; }
 .stage > .wrap { position: relative; z-index: 1; }
 
-/* A faint horizon from each picture along the foot of the stage. */
+/* horizon line per mode */
 .horizon {
   position: absolute; left: 0; right: 0; bottom: 0; height: 96px; z-index: 0; pointer-events: none;
   background: var(--s-ink); opacity: 0.07;
@@ -319,7 +313,7 @@ html[data-theme="night"] .horizon, html[data-theme="aurora"] .horizon { opacity:
 .magic-line .mono { color: var(--ink); font-weight: 500; font-size: 15px; }
 .fine { font-size: 15px; line-height: 1.5; color: var(--muted); }
 
-/* Live readout above the board. */
+/* HUD */
 .hud { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .hud > div { min-width: 0; padding: 0 12px; border-left: 1px solid var(--line); }
 .hud > div:first-child { padding-left: 0; border-left: 0; }
@@ -361,8 +355,7 @@ html[data-theme="night"] .horizon, html[data-theme="aurora"] .horizon { opacity:
 .board.solved .tile .num { display: none; }
 
 .preview { position: absolute; inset: 0; border-radius: var(--radius); background-size: cover; z-index: 4; }
-/* The solve moment: the finished picture stays in view above, the result and the next
-   choices rise once from the foot of the board. */
+/* solve card */
 .win {
   position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end;
   background: linear-gradient(180deg, rgba(6, 10, 16, 0) 28%, rgba(6, 10, 16, 0.9) 80%); color: #fff;
@@ -393,7 +386,7 @@ html[data-theme="night"] .horizon, html[data-theme="aurora"] .horizon { opacity:
 .status.good { color: var(--accent); }
 .help { font-size: 15px; color: var(--muted); }
 
-/* Below the stage: the facts of this board, on the page ground. */
+/* board info */
 .board-info { border-bottom: 1px solid var(--line); }
 .info-row {
   display: grid; grid-template-columns: minmax(0, var(--board)) minmax(300px, 1fr); gap: 24px 64px; align-items: start;
@@ -492,7 +485,7 @@ table.data th:last-child, table.data td:last-child { padding-right: 0; }
   .explain-list { grid-template-columns: 1fr; gap: 20px; }
 }
 
-/* Below 980px the five links get a row of their own, so they never wrap onto two lines. */
+/* nav gets its own row */
 @media (max-width: 980px) {
   html { scroll-padding-top: 126px; }
   .header-row { gap: 0 12px; padding-top: 6px; }
@@ -532,7 +525,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 }
 html[data-motion="reduce"] .snow { display: none; }
 
-/* ---------------------------------------------------------------- wide scenes in the title bands */
+/* ---------------------------------------------------------------- title band art */
 
 .band-art {
   height: clamp(140px, 19vw, 270px); border-bottom: 1px solid var(--line);
@@ -542,7 +535,7 @@ html[data-mode="aurora"] .band-art { background-color: #050d1c; background-image
 html[data-mode="workshop"] .band-art { background-color: #5a3420; background-image: url("../img/wide-workshop.svg"); }
 .panel-band .panel-head { padding-top: 36px; padding-bottom: 36px; }
 
-/* ---------------------------------------------------------------- touch and pointer details */
+/* ---------------------------------------------------------------- touch */
 
 .tile:active:not(.blank) { filter: brightness(0.9); }
 @media (pointer: fine) { html { overscroll-behavior: none; } }

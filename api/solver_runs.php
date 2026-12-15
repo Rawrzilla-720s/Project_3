@@ -3,10 +3,7 @@
 //   {size, tiles, algorithm, budget, depth_limit?, status, expanded, max_frontier, time_ms, solution_path?}
 //   -> 201 {run_id, puzzle_id, solution_length}
 // GET  api/solver_runs.php?size=3&tiles=1,2,... -> {runs:[...]} for that board
-//
-// A "solved" run must carry a path the server replays to the goal. A "cutoff" must carry no
-// path: a search that hit its budget is never stored as a solution, and solver runs never
-// create, complete or score a game session.
+// Solved runs need a path that replays to the goal; cutoffs must have no path.
 
 require_once __DIR__ . '/lib.php';
 
@@ -69,7 +66,7 @@ if ($status === 'solved') {
     fail(422, 'validation', 'A cutoff has no solution. Send solution_path as null.', 'solution_path');
 }
 
-// BFS and A* (admissible heuristic) return optimal paths; those upgrade the puzzle's measure.
+// BFS/A* paths are optimal, so they upgrade the puzzle's measure
 $optimal = $status === 'solved' && $algorithm !== 'dfs' && $size <= 4;
 $h = heuristic($tiles, $size);
 if ($optimal && $length < $h) {

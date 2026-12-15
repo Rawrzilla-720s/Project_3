@@ -1,7 +1,4 @@
--- LOCAL TESTS ONLY. A SQLite translation of database/schema.sql so tests/run_api_tests.sh can
--- exercise the real PHP endpoints on a laptop without MySQL. The deployed app uses Codd's
--- MySQL and database/schema.sql; this file is never used on Codd.
--- ENUMs become TEXT with CHECK constraints; AUTO_INCREMENT becomes INTEGER PRIMARY KEY.
+-- SQLite copy of database/schema.sql for local API tests only. Not used on Codd.
 
 PRAGMA foreign_keys = ON;
 

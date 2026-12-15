@@ -1,15 +1,13 @@
 <?php
-// Story progression rules, shared by sessions.php (automatic unlock on completion) and
-// story.php (explicit unlock request). Progress only moves forward one chapter at a time,
-// and only on a completed run that meets the next chapter's stored requirement.
+// Story unlocks, used by sessions.php and story.php. One chapter at a time, on a qualifying run.
 
-/** Highest unlocked chapter for the player, 0 when none. */
+// 0 when none unlocked.
 function story_level(int $uid): int
 {
     return (int) q('SELECT COALESCE(MAX(chapter), 0) FROM story_progress WHERE user_id = ?', [$uid])->fetchColumn();
 }
 
-/** Returns null when the run qualifies, otherwise the reason it does not. */
+// null if the run qualifies, else the reason.
 function chapter_blocker(array $chapter, array $session): ?string
 {
     if ($session['status'] !== 'completed') {
@@ -30,7 +28,7 @@ function chapter_blocker(array $chapter, array $session): ?string
     return null;
 }
 
-/** Called inside the completion transaction. Returns the unlocked chapter summary or null. */
+// Runs inside the completion transaction.
 function try_unlock_next_chapter(int $uid, int $sessionId): ?array
 {
     $next = story_level($uid) + 1;

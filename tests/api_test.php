@@ -1,11 +1,7 @@
 <?php
-// API contract tests. Talks HTTP to a running copy of the API, like the browser does.
-//
-//   Local (SQLite copy, no MySQL needed):  sh tests/run_api_tests.sh
-//   Against Codd (real MySQL):             API_BASE="https://codd.cs.gsu.edu/~USER/PATH/api/" php tests/api_test.php
-//
-// Each case prints PASS or FAIL with what was expected and what came back. Creates a fresh
-// test user each run (name starts with t_) so it never touches real players' records.
+// API tests over HTTP. Creates a fresh t_ user each run.
+//   local:  sh tests/run_api_tests.sh
+//   Codd:   API_BASE="https://codd.cs.gsu.edu/~USER/PATH/api/" php tests/api_test.php
 
 $base = rtrim(getenv('API_BASE') ?: 'http://127.0.0.1:8765/api/', '/') . '/';
 $cookies = [];

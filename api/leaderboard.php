@@ -1,7 +1,6 @@
 <?php
 // GET api/leaderboard.php?size=4&difficulty=medium&assisted=0&limit=10
-// Format: fewest moves, then shorter time, then earlier finish, then lower run id (deterministic).
-// Sizes, difficulties and assisted/unassisted runs are never mixed in one table.
+// Ranked by moves, then time, then finish time. Assisted runs are listed separately.
 
 require_once __DIR__ . '/lib.php';
 

@@ -1,10 +1,5 @@
-// Engine, solver and rule tests. Run: node --test tests/engine.test.mjs  (or npm test)
-//
-// Regression pair for the solvability invariant:
-//   node --test tests/engine.test.mjs                  -> passes (boards come from legal moves)
-//   BROKEN_SHUFFLE=1 node --test tests/engine.test.mjs -> "every shuffled board is solvable" FAILS,
-//      because the naive approach (random permutation) produces unsolvable boards about half
-//      the time. That is the bug the legal-move generator exists to prevent.
+// Engine tests: npm test
+// BROKEN_SHUFFLE=1 swaps in a random-permutation shuffle, and the solvability test fails.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

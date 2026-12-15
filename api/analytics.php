@@ -1,16 +1,12 @@
 <?php
-// GET api/analytics.php -> computed from stored rows only, with sample sizes.
-//   algorithms : per algorithm and board size: runs, solved, cutoffs, mean expanded / time / length
-//   player     : the signed-in player's runs by status, means over completed runs, recent efficiency
-//   puzzles    : most played boards
-//   system     : request and solver timings recorded in analytics_events
+// GET: algorithm, player, puzzle and system stats from stored rows.
 
 require_once __DIR__ . '/lib.php';
 
 require_method('GET');
 $uid = current_user_id();
 
-// Board size lives on the puzzle, not the run, so the run joins its puzzle.
+// size is on puzzles, not solver_runs
 $algorithms = q("SELECT r.algorithm, p.size, COUNT(*) AS runs,
                         SUM(CASE WHEN r.status = 'solved' THEN 1 ELSE 0 END) AS solved,
                         SUM(CASE WHEN r.status = 'cutoff' THEN 1 ELSE 0 END) AS cutoffs,
@@ -52,7 +48,7 @@ respond([
     ],
 ]);
 
-/** PDO returns numbers as strings; convert numeric columns, keep labels as text. */
+// PDO returns numbers as strings.
 function numeric(array $rows): array
 {
     $text = ['algorithm', 'event_type', 'difficulty', 'measure_method', 'status', 'ended_at'];

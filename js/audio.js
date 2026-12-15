@@ -1,15 +1,7 @@
-// Generated soundscape (Web Audio API, no audio files). Nothing plays until the player presses
-// "Start sound" in this visit, it stops on "Stop sound", and the on/off state is never saved,
-// so a reload is always silent.
-//
-// What the sound responds to:
-//   puzzle complexity -> setComplexity(0..1): the pad's filter opens and the chord rises as the
-//                        board gets closer to solved (heuristic falls).
-//   algorithm work    -> solverPulse(expanded, frontier): a tick whose pitch follows the
-//                        log of nodes expanded and whose loudness follows the frontier size.
-//   completion        -> celebrate(): a rising arpeggio.
+// Web Audio soundscape, no files. Only starts on a click and is never saved as on.
+// Brightens as the board gets closer to solved; ticks while a search runs.
 
-const CHORD = [196.0, 246.94, 293.66]; // G3 B3 D4: a warm major triad
+const CHORD = [196.0, 246.94, 293.66]; // G major
 
 export class Soundscape {
   constructor() {
@@ -30,7 +22,7 @@ export class Soundscape {
     this.master.connect(ctx.destination);
     this.master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.2);
 
-    // Pad: three detuned triangles through a low-pass filter with a slow wobble.
+    // pad
     this.filter = ctx.createBiquadFilter();
     this.filter.type = 'lowpass';
     this.filter.frequency.value = 500;
@@ -56,7 +48,7 @@ export class Soundscape {
     lfo.start();
     this.lfo = lfo;
 
-    // Wind: filtered noise, quiet.
+    // wind
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -91,7 +83,7 @@ export class Soundscape {
     this.on = false;
   }
 
-  /** 0 = far from solved, 1 = solved. Opens the filter and lifts the chord. */
+  // 0 = far from solved, 1 = solved
   setComplexity(progress) {
     if (!this.on) return;
     const p = Math.max(0, Math.min(1, progress));
@@ -100,13 +92,12 @@ export class Soundscape {
     this.oscs.forEach((o, i) => o.frequency.setTargetAtTime(CHORD[i] * (1 + p * 0.5), t, 0.6));
   }
 
-  /** A soft tick for each legal move. */
   tick() {
     if (!this.on) return;
     this.blip(880, 0.04, 0.06);
   }
 
-  /** Called with search progress: higher pitch as the search grows, louder with a bigger frontier. */
+  // search progress tick
   solverPulse(expanded, frontier) {
     if (!this.on) return;
     const pitch = 220 * Math.pow(2, Math.min(4, Math.log10(Math.max(10, expanded)) - 1));
@@ -114,7 +105,7 @@ export class Soundscape {
     this.blip(pitch, vol, 0.08);
   }
 
-  /** Cutoff: a low falling tone, so a stopped search never sounds like a win. */
+  // cutoff sound
   cutoff() {
     if (!this.on) return;
     this.blip(180, 0.1, 0.5, 110);
