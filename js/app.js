@@ -16,11 +16,11 @@ import { Soundscape } from './audio.js';
 
 const MODES = {
   snowfall: { art: 'img/snowfall.svg', name: 'Snowfall Village', numbers: true,
-    note: 'Practice: numbers on and movable tiles outlined. A calm place to learn the moves.' },
+    note: 'Practice. Numbers on, and the tiles that can move are outlined.' },
   aurora: { art: 'img/aurora.svg', name: 'Aurora Ridge', numbers: false,
-    note: 'Measured: numbers off, and a live estimate of moves left from the heuristic A* uses.' },
+    note: 'Measured. Numbers off, with a live count of the moves left from the estimate A* uses.' },
   workshop: { art: 'img/workshop.svg', name: 'Toy Workshop', numbers: true,
-    note: 'Race the elf: your move count against the A*-verified best, live.' },
+    note: 'Race the elf. Your moves against the shortest solution A* found.' },
 };
 const MAGIC_CAP = { easy: 3, medium: 2, hard: 1 };
 const PREVIEW_MS = 3000;
@@ -109,6 +109,10 @@ let tileEls = new Map();
 function buildBoard() {
   const { size } = state.puzzle.start;
   const art = MODES[state.puzzle.mode].art;
+  // The stage around the board takes the colours of this board's artwork.
+  document.documentElement.dataset.mode = state.puzzle.mode;
+  $('modeTitle').textContent = MODES[state.puzzle.mode].name;
+  syncThemeColor();
   els.board.replaceChildren();
   tileEls = new Map();
   els.board.classList.remove('solved');
@@ -379,9 +383,7 @@ async function finish() {
   const timeMs = Math.max(Math.round(run.elapsed), moves * 20);
   const optimal = p.method === 'astar_optimal' ? p.value : null;
   const efficiency = optimal === null ? null : Math.min(1, optimal / moves);
-  els.winDetail.textContent = `${moves} moves in ${fmtTime(timeMs)}` +
-    (optimal === null ? ` · elf's estimate at least ${p.value}` : ` · elf's best ${optimal} · efficiency ${pct(efficiency)}`);
-  els.win.hidden = false;
+  showWin({ moves, timeMs, optimal, efficiency, estimate: p.value });
 
   const local = { size: p.start.size, difficulty: p.label, mode: p.mode, moves, timeMs, efficiency, assisted: run.assisted };
   if (!signedIn()) {
@@ -389,6 +391,7 @@ async function finish() {
     say(els.status, state.online === false
       ? 'Solved. The server is unavailable, so this result stays in this visit only and is not saved.'
       : 'Solved. Sign in to record runs; this result stays in this visit only.', state.online === false ? 'bad' : '');
+    winNote(state.online === false ? 'Not saved: the server is unavailable.' : 'Sign in to save your runs.');
     return;
   }
   const sessionId = await (run.sessionPromise || Promise.resolve(null));
@@ -396,14 +399,17 @@ async function finish() {
     keepForVisit(local);
     say(els.status, run.sessionPromise ? 'Solved, but this run has no server record, so it stays in this visit only.'
       : 'Solved. This run started before you signed in, so it stays in this visit only.', 'bad');
+    winNote('Not saved: this run has no server record.');
     return;
   }
   say(els.status, 'Solved. Saving…');
+  winNote('Saving…');
   const res = await api.completeSession(sessionId, run.path.join(''), timeMs);
   if (!res.ok) {
     if (res.kind !== 'rejected') markOnline(false);
     keepForVisit(local);
     say(els.status, describeFailure(res, 'This result'), 'bad');
+    winNote('Not saved. See the message under the board.');
     return;
   }
   markOnline(true);
@@ -418,7 +424,45 @@ async function finish() {
   if (d.gifts_earned.length) parts.push('New gift: ' + d.gifts_earned.map((g) => g.name).join(', ') + '.');
   if (d.story_unlocked) parts.push(`Story chapter ${d.story_unlocked.chapter} unlocked: ${d.story_unlocked.title}.`);
   say(els.status, parts.join(' '), 'good');
+  winNote(parts.join(' '));
 }
+
+// The solve moment: the finished picture, the result, and the next two choices.
+const DIFF_ORDER = ['easy', 'medium', 'hard'];
+const SIZE_ORDER = [3, 4, 6, 8, 10];
+function nextChallenge() {
+  const { label } = state.puzzle;
+  const size = state.puzzle.start.size;
+  const d = DIFF_ORDER.indexOf(label);
+  if (d < DIFF_ORDER.length - 1) return { text: 'Harder Puzzle', size, difficulty: DIFF_ORDER[d + 1] };
+  const i = SIZE_ORDER.indexOf(size);
+  if (i < SIZE_ORDER.length - 1) return { text: 'Bigger Board', size: SIZE_ORDER[i + 1], difficulty: 'easy' };
+  return null;
+}
+function showWin({ moves, timeMs, optimal, efficiency, estimate }) {
+  $('winMoves').textContent = String(moves);
+  $('winTime').textContent = fmtTime(timeMs);
+  $('winBest').textContent = optimal === null ? `≥ ${estimate}` : String(optimal);
+  $('winEff').textContent = efficiency === null ? '–' : pct(efficiency);
+  els.winDetail.textContent = '';
+  const next = nextChallenge();
+  const nextBtn = $('winNextBtn');
+  nextBtn.hidden = !next;
+  if (next) nextBtn.textContent = next.text;
+  els.win.hidden = false;
+  // Keyboard players land on the next action instead of a board that no longer moves.
+  requestAnimationFrame(() => $('winNewBtn').focus({ preventScroll: true }));
+}
+function winNote(text) { els.winDetail.textContent = text; }
+$('winNewBtn').addEventListener('click', () => newPuzzle());
+$('winNextBtn').addEventListener('click', () => {
+  const next = nextChallenge();
+  if (!next) return;
+  els.size.value = String(next.size);
+  els.difficulty.value = next.difficulty;
+  state.settings = { ...state.settings, size: next.size, difficulty: next.difficulty };
+  newPuzzle();
+});
 
 function keepForVisit(result) {
   state.visitResults.push(result);
@@ -532,8 +576,28 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-$('setupForm').addEventListener('submit', (e) => { e.preventDefault(); newPuzzle(); });
-els.reset.addEventListener('click', resetRun);
+// Reset and New Puzzle throw away a run in progress, so the first press asks and the second acts.
+function confirmDiscard(btn, confirmText, action) {
+  const run = state.run;
+  const inProgress = run && run.status === 'playing' && run.path.length > 0;
+  if (!inProgress || btn.dataset.armed === '1') {
+    disarm(btn);
+    action();
+    return;
+  }
+  btn.dataset.armed = '1';
+  btn.dataset.label = btn.textContent;
+  btn.textContent = confirmText;
+  say(els.status, `Press “${confirmText}” to discard this run (${run.path.length} move${run.path.length === 1 ? '' : 's'}). It is recorded as abandoned, not completed.`);
+  btn._disarm = setTimeout(() => disarm(btn), 4000);
+}
+function disarm(btn) {
+  clearTimeout(btn._disarm);
+  if (btn.dataset.armed === '1') btn.textContent = btn.dataset.label;
+  btn.dataset.armed = '';
+}
+$('setupForm').addEventListener('submit', (e) => { e.preventDefault(); confirmDiscard(els.newBtn, 'Discard and Start New', newPuzzle); });
+els.reset.addEventListener('click', () => confirmDiscard(els.reset, 'Discard and Reset', resetRun));
 els.hint.addEventListener('click', () => useMagic('hint'));
 els.previewBtn.addEventListener('click', () => useMagic('preview'));
 els.numbers.addEventListener('change', () => { state.settings.showNumbers = els.numbers.checked; renderBoard(); });
@@ -579,6 +643,11 @@ function reducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches || (state.prefs && state.prefs.reduce_motion);
 }
 
+// The browser bar matches the header, which wears the current mode's colours.
+function syncThemeColor() {
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--s-bg').trim();
+}
+
 function applyTheme() {
   const mode = state.prefs ? state.prefs.theme_mode : 'auto';
   let earned = 'time', why = '';
@@ -593,7 +662,7 @@ function applyTheme() {
   const theme = resolveTheme({ mode, earned, hour: new Date().getHours() });
   document.documentElement.dataset.theme = theme.name;
   document.documentElement.dataset.motion = state.prefs && state.prefs.reduce_motion ? 'reduce' : '';
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  syncThemeColor();
   els.themeNote.textContent = `${cap(theme.name)} theme`;
   els.themeNote.title = theme.name === 'aurora' ? why : theme.reason;
 }
@@ -682,6 +751,19 @@ function readLabBoard() {
   return problem ? null : board;
 }
 
+// The lab's board and size live in the address (?board=…&size=…), so a comparison can be linked and reloaded.
+function syncLabUrl() {
+  const q = new URLSearchParams(location.search);
+  q.set('board', lab.board.value.replace(/\s+/g, ''));
+  q.set('size', lab.size.value);
+  history.replaceState(null, '', `?${q}${location.hash}`);
+}
+function readLabUrl() {
+  const q = new URLSearchParams(location.search);
+  const size = q.get('size');
+  if (q.get('board') && (size === '3' || size === '4')) { lab.board.value = q.get('board'); lab.size.value = size; }
+}
+
 function readLabNumber(input, min, max) {
   const v = Number(input.value);
   const ok = Number.isInteger(v) && v >= min && v <= max;
@@ -698,6 +780,7 @@ async function runSearches(algorithms) {
   if (!board || budget === null || depthLimit === null) return;
   const key = serialize(board);
   if (key !== state.lab.key) { state.lab.key = key; state.lab.results = []; }
+  syncLabUrl();
 
   state.lab.running = true;
   document.querySelectorAll('#labForm button').forEach((b) => { b.disabled = true; });
@@ -913,10 +996,11 @@ function drawEffChart(rows) {
   svg.replaceChildren();
   if (!rows.length) { svg.setAttribute('aria-label', 'No verified runs yet'); return; }
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 520, H = 140, pad = 28, step = rows.length > 1 ? (W - pad * 2) / (rows.length - 1) : 0;
+  // left leaves room for the "100%" label in the number font.
+  const W = 520, H = 140, pad = 20, left = 48, step = rows.length > 1 ? (W - left - pad) / (rows.length - 1) : 0;
   const y = (e) => H - pad - e * (H - pad * 2);
   const axis = document.createElementNS(NS, 'path');
-  axis.setAttribute('d', `M${pad} ${y(0)} H${W - pad} M${pad} ${y(1)} H${W - pad}`);
+  axis.setAttribute('d', `M${left} ${y(0)} H${W - pad} M${left} ${y(1)} H${W - pad}`);
   axis.setAttribute('class', 'axis');
   svg.append(axis);
   for (const [v, t] of [[1, '100%'], [0, '0%']]) {
@@ -924,7 +1008,7 @@ function drawEffChart(rows) {
     label.setAttribute('x', '0'); label.setAttribute('y', String(y(v) + 4)); label.textContent = t;
     svg.append(label);
   }
-  const pts = rows.map((r, i) => [pad + i * step, y(r.efficiency)]);
+  const pts = rows.map((r, i) => [left + i * step, y(r.efficiency)]);
   const line = document.createElementNS(NS, 'path');
   line.setAttribute('d', 'M' + pts.map((p) => p.join(' ')).join(' L'));
   line.setAttribute('class', 'line');
@@ -1048,6 +1132,7 @@ function checkCredentials(form, errEl) {
   pass.setAttribute('aria-invalid', String(msg.startsWith('Password')));
   errEl.hidden = !msg;
   errEl.textContent = msg;
+  if (msg) (msg.startsWith('Username') ? user : pass).focus();
   return !msg;
 }
 
@@ -1056,7 +1141,13 @@ async function submitCredentials(e, action) {
   const form = e.currentTarget;
   const errEl = action === 'login' ? $('loginError') : $('registerError');
   if (!checkCredentials(form, errEl)) return;
+  const btn = form.querySelector('button[type="submit"]');
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = action === 'login' ? 'Signing In…' : 'Creating Account…';
   const res = await api[action](form.username.value, form.password.value);
+  btn.disabled = false;
+  btn.textContent = label;
   if (!res.ok) {
     errEl.hidden = false;
     errEl.textContent = res.kind === 'rejected' ? res.message : describeFailure(res, 'Your request').replace(' It stays in this visit only.', '');
@@ -1095,7 +1186,12 @@ $('prefsForm').addEventListener('submit', async (e) => {
     default_mode: $('prefMode').value,
     default_size: Number($('prefSize').value),
   };
+  const btn = e.currentTarget.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
   const res = await api.savePreferences(prefs);
+  btn.disabled = false;
+  btn.textContent = 'Save Preferences';
   if (!res.ok) { say($('prefsStatus'), describeFailure(res, 'Your preferences'), 'bad'); return; }
   state.prefs = res.data;
   els.numbers.checked = state.settings.showNumbers = res.data.show_numbers;
@@ -1125,6 +1221,7 @@ async function loadGifts() {
 new ResizeObserver(sizeNumbers).observe(els.board);
 els.modeNote.textContent = MODES[state.settings.mode].note;
 applyTheme();
+readLabUrl();
 showTab();
 renderLab();
 connect().then(() => newPuzzle());

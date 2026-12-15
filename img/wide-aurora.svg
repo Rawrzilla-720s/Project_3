@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 400" width="1600" height="400" preserveAspectRatio="xMidYMid slice">
+  <!-- Aurora Ridge, wide: original artwork for this project, a panorama of the tile picture -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050d1c"/>
+      <stop offset="0.55" stop-color="#0c2638"/>
+      <stop offset="1" stop-color="#16475a"/>
+    </linearGradient>
+    <linearGradient id="ribbonA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cf2c4" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#57e0a8" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#2bb57d" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribbonB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4fd4e8" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#3fb9d9" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#1d7fa8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribbonC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fe3f5" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#5fb8e0" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#2d6fa8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b4d5e"/>
+      <stop offset="1" stop-color="#0d2a36"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f8fc"/>
+      <stop offset="1" stop-color="#cfdde8"/>
+    </linearGradient>
+    <symbol id="pine" viewBox="0 0 30 60"><path d="M15 0 L28 26 H22 L30 46 H0 L8 26 H2 Z" fill="#0f2a2c"/><rect x="13" y="46" width="4" height="12" fill="#0f2a2c"/></symbol>
+  </defs>
+
+  <rect width="1600" height="400" fill="url(#sky)"/>
+
+  <g fill="#ffffff">
+    <circle cx="40" cy="30" r="1.4"/><circle cx="160" cy="60" r="1.1"/><circle cx="280" cy="22" r="1.7"/>
+    <circle cx="380" cy="80" r="1.2"/><circle cx="520" cy="36" r="1.5"/><circle cx="640" cy="18" r="1.1"/>
+    <circle cx="900" cy="26" r="1.6"/><circle cx="1040" cy="58" r="1.2"/><circle cx="1180" cy="20" r="1.8"/>
+    <circle cx="1320" cy="64" r="1.2"/><circle cx="1450" cy="28" r="1.5"/><circle cx="1560" cy="70" r="1.3"/>
+  </g>
+
+  <!-- aurora ribbons across the sky -->
+  <path d="M-40 150 C180 40 380 120 600 70 C820 20 1000 110 1220 60 C1400 20 1520 70 1660 40 L1660 140 C1500 170 1400 120 1220 160 C1000 210 820 120 600 170 C380 220 180 150 -40 240 Z" fill="url(#ribbonA)"/>
+  <path d="M-40 110 C200 60 420 150 660 110 C900 70 1080 150 1300 110 C1460 82 1560 100 1660 90 L1660 160 C1540 170 1440 150 1300 180 C1080 220 900 140 660 180 C420 220 200 140 -40 190 Z" fill="url(#ribbonB)"/>
+  <path d="M200 60 C420 20 620 80 820 50 C1020 20 1180 70 1380 40 L1380 90 C1180 120 1020 80 820 110 C620 140 420 90 200 120 Z" fill="url(#ribbonC)"/>
+  <g stroke="#7cf2c4" stroke-opacity="0.25" stroke-width="2">
+    <path d="M420 70 V180 M480 64 V172 M540 72 V168 M700 60 V170 M760 52 V160 M1060 70 V172 M1120 62 V168"/>
+  </g>
+
+  <!-- far ridge -->
+  <path d="M0 260 L120 196 L210 232 L330 160 L430 214 L520 186 L640 236 L760 150 L860 206 L960 172 L1080 230 L1200 168 L1310 214 L1420 180 L1520 226 L1600 200 V400 H0 Z" fill="#3e5f73"/>
+  <path d="M330 160 L360 178 L344 180 L330 172 L314 182 L300 176 Z M760 150 L792 170 L774 172 L760 164 L744 174 L728 168 Z M1200 168 L1228 186 L1212 188 L1200 180 L1186 190 L1172 184 Z" fill="#e6f0f5"/>
+  <!-- near ridge -->
+  <path d="M0 290 L160 236 L270 270 L420 222 L560 274 L700 246 L820 284 L960 240 L1100 280 L1240 236 L1380 276 L1500 252 L1600 274 V400 H0 Z" fill="#2a4555"/>
+  <path d="M420 222 L452 240 L434 242 L420 234 L404 244 L388 238 Z M960 240 L990 258 L974 260 L960 252 L944 262 L930 256 Z" fill="#e6f0f5"/>
+
+  <!-- the frozen lake, with the sky in it -->
+  <rect x="0" y="300" width="1600" height="40" fill="url(#lake)"/>
+  <path d="M0 312 C300 306 600 318 900 310 C1200 304 1400 314 1600 308" fill="none" stroke="#57e0a8" stroke-opacity="0.35" stroke-width="3"/>
+  <path d="M0 326 C320 322 640 330 960 324 C1240 320 1420 328 1600 324" fill="none" stroke="#3fb9d9" stroke-opacity="0.25" stroke-width="2"/>
+
+  <!-- snow shore -->
+  <path d="M0 340 C260 330 520 338 800 342 C1080 336 1340 332 1600 338 V400 H0 Z" fill="url(#snow)"/>
+
+  <!-- pines -->
+  <use href="#pine" xlink:href="#pine" x="300" y="286" width="34" height="68"/>
+  <use href="#pine" xlink:href="#pine" x="330" y="298" width="26" height="52"/>
+  <use href="#pine" xlink:href="#pine" x="1160" y="282" width="36" height="72"/>
+  <use href="#pine" xlink:href="#pine" x="1194" y="296" width="26" height="54"/>
+  <use href="#pine" xlink:href="#pine" x="1224" y="300" width="22" height="46"/>
+  <use href="#pine" xlink:href="#pine" x="120" y="294" width="28" height="58"/>
+  <use href="#pine" xlink:href="#pine" x="1460" y="290" width="30" height="62"/>
+
+  <!-- cabin, centred -->
+  <g>
+    <rect x="860" y="306" width="96" height="46" fill="#3c261c"/>
+    <path d="M848 310 L908 270 L968 310 Z" fill="#1a1410"/>
+    <path d="M844 312 L908 266 L972 312 L962 318 L908 280 L854 318 Z" fill="#f4f8fc"/>
+    <rect x="872" y="318" width="22" height="18" fill="#ffc861"/>
+    <rect x="920" y="324" width="20" height="28" fill="#1a1410"/>
+    <rect x="938" y="276" width="10" height="22" fill="#1a1410"/>
+    <path d="M943 270 c-6 -10 6 -14 0 -24 c-6 -10 6 -14 0 -24" fill="none" stroke="#e6f0f5" stroke-opacity="0.5" stroke-width="3"/>
+  </g>
+
+  <!-- reindeer -->
+  <g fill="#1a1410">
+    <ellipse cx="700" cy="330" rx="30" ry="12"/>
+    <rect x="676" y="334" width="5" height="22"/><rect x="688" y="336" width="5" height="20"/>
+    <rect x="708" y="336" width="5" height="20"/><rect x="720" y="334" width="5" height="22"/>
+    <path d="M724 324 L742 304 L750 308 L736 328 Z"/>
+    <ellipse cx="750" cy="304" rx="9" ry="6"/>
+    <path d="M744 298 l-6 -16 l-6 4 M744 298 l-2 -12 M752 298 l4 -16 l6 4 M752 298 l8 -10" stroke="#1a1410" stroke-width="2.5" fill="none"/>
+  </g>
+</svg>
