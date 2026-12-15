@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elf AI Workshop · Fifteen Puzzle</title>
+  <meta name="description" content="A winter Fifteen Puzzle with BFS, DFS and A* solvers, difficulty-measured puzzles and saved progress.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Martian+Mono:wght@400;500&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the puzzle</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#play" aria-label="Elf AI Workshop, go to Play">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 20h18L12 2Z" fill="currentColor"/><rect x="10.5" y="20" width="3" height="2" fill="currentColor"/></svg>
+        <span translate="no">Elf AI Workshop</span>
+      </a>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="#play" data-tab="play">Play</a>
+        <a href="#lab" data-tab="lab">Solver Lab</a>
+        <a href="#stats" data-tab="stats">Stats</a>
+        <a href="#story" data-tab="story">Story</a>
+        <a href="#account" data-tab="account">Account</a>
+      </nav>
+      <div class="header-tools">
+        <span class="theme-note" id="themeNote"></span>
+        <button type="button" class="btn btn-quiet" id="soundBtn" aria-pressed="false">Start Sound</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap banner" id="connBanner" role="status" hidden></div>
+
+  <main id="main" class="wrap">
+
+    <!-- ============================================================ Play -->
+    <section class="panel panel-play" id="panel-play" data-panel="play" aria-labelledby="play-title">
+      <div class="play-grid">
+        <div class="play-title">
+          <h1 id="play-title">Fifteen Puzzle</h1>
+          <p class="lede">Slide the tiles back into order. Every board is built from legal moves, and its difficulty is measured by search, not guessed.</p>
+        </div>
+
+        <div class="board-col">
+          <dl class="hud">
+            <div><dt>Time</dt><dd id="timeOut">0.0 s</dd></div>
+            <div><dt>Moves</dt><dd id="movesOut">0</dd></div>
+            <div><dt>Elf’s Best</dt><dd id="optimalOut">–</dd></div>
+            <div><dt>Difficulty</dt><dd id="difficultyOut">–</dd></div>
+          </dl>
+          <div class="board-frame">
+            <div class="board" id="board" role="group" aria-label="Puzzle board" aria-describedby="boardHelp"></div>
+            <div class="preview" id="preview" hidden aria-hidden="true"></div>
+            <div class="win" id="win" hidden>
+              <div class="snow" aria-hidden="true"></div>
+              <p class="win-title">Solved</p>
+              <p class="win-detail" id="winDetail"></p>
+            </div>
+          </div>
+          <p class="help" id="boardHelp">Click or tap a tile next to the empty space, swipe on the board, or use the arrow keys.</p>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="side-col">
+          <form class="setup" id="setupForm">
+            <fieldset class="modes">
+              <legend>Mode</legend>
+              <div class="mode-list">
+              <label class="mode-opt">
+                <input type="radio" name="mode" value="snowfall" checked>
+                <img src="img/snowfall.svg" alt="" width="120" height="120">
+                <span><strong>Snowfall Village</strong><small>Practice</small></span>
+              </label>
+              <label class="mode-opt">
+                <input type="radio" name="mode" value="aurora">
+                <img src="img/aurora.svg" alt="" width="120" height="120">
+                <span><strong>Aurora Ridge</strong><small>Measured</small></span>
+              </label>
+              <label class="mode-opt">
+                <input type="radio" name="mode" value="workshop">
+                <img src="img/workshop.svg" alt="" width="120" height="120">
+                <span><strong>Toy Workshop</strong><small>Race the elf</small></span>
+              </label>
+              </div>
+            </fieldset>
+            <p class="mode-note" id="modeNote"></p>
+
+            <fieldset class="seg">
+              <legend>Size</legend>
+              <div class="seg-row">
+                <label><input type="radio" name="size" value="3"><span>3×3</span></label>
+                <label><input type="radio" name="size" value="4" checked><span>4×4</span></label>
+                <label><input type="radio" name="size" value="6"><span>6×6</span></label>
+                <label><input type="radio" name="size" value="8"><span>8×8</span></label>
+                <label><input type="radio" name="size" value="10"><span>10×10</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="seg">
+              <legend>Difficulty</legend>
+              <div class="seg-row">
+                <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
+                <label><input type="radio" name="difficulty" value="medium" checked><span>Medium</span></label>
+                <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+              </div>
+            </fieldset>
+
+            <div class="button-row">
+              <button type="submit" class="btn btn-primary" id="newBtn">New Puzzle</button>
+              <button type="button" class="btn" id="resetBtn">Reset</button>
+            </div>
+          </form>
+
+          <section class="side-block" aria-labelledby="magic-title">
+            <div class="side-head">
+              <h2 class="h3" id="magic-title">Magic</h2>
+              <p class="magic-line"><span class="mono" id="magicBalance">3</span> snowflakes · <span class="mono" id="magicLeft">2</span> uses left</p>
+            </div>
+            <div class="button-row">
+              <button type="button" class="btn" id="hintBtn">Hint <span class="cost">1 snowflake</span></button>
+              <button type="button" class="btn" id="previewBtn">Preview <span class="cost">1 snowflake</span></button>
+            </div>
+            <p class="small muted">Earn 1 per solve, 2 at 90% efficiency or better. Easy allows 3 uses a run, medium 2, hard 1. Using magic marks the run as assisted.</p>
+          </section>
+
+          <div class="side-block">
+            <label class="check"><input type="checkbox" id="numbersToggle" checked> Show Tile Numbers</label>
+            <details class="board-code">
+              <summary>Board Details</summary>
+              <dl class="kv">
+                <div><dt>Seed</dt><dd class="mono" id="seedOut">–</dd></div>
+                <div><dt>Start board</dt><dd><code id="startOut">–</code></dd></div>
+                <div><dt>Measured by</dt><dd id="methodOut">–</dd></div>
+                <div><dt>Run record</dt><dd id="sessionOut">–</dd></div>
+              </dl>
+              <button type="button" class="btn btn-quiet" id="toLabBtn">Open in Solver Lab</button>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Solver lab -->
+    <section class="panel" id="panel-lab" data-panel="lab" aria-labelledby="lab-title" hidden>
+      <div class="panel-head">
+        <h2 id="lab-title" class="h1">Solver Lab</h2>
+        <p class="lede">Run breadth-first search, depth-first search and A* on the same board and compare the work each one does. A search that hits its budget is reported as a cutoff, never as a solution.</p>
+      </div>
+
+      <div class="lab-grid">
+        <form class="controls" id="labForm">
+          <div class="field">
+            <label for="labBoard">Board, Row by Row <span class="muted">(0 is the empty space)</span></label>
+            <textarea id="labBoard" rows="2" spellcheck="false" autocomplete="off">5,3,8,7,4,2,1,0,6</textarea>
+            <p class="field-error" id="labBoardError" hidden></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="labSize">Size</label>
+              <select id="labSize">
+                <option value="3" selected>3 × 3</option>
+                <option value="4">4 × 4</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="labBudget">Budget <span class="muted">(nodes)</span></label>
+              <input id="labBudget" type="number" inputmode="numeric" min="1" max="2000000" step="1" value="200000">
+            </div>
+            <div class="field">
+              <label for="labDepth">DFS Depth Limit</label>
+              <input id="labDepth" type="number" inputmode="numeric" min="1" max="200" step="1" value="40">
+            </div>
+          </div>
+          <div class="button-row">
+            <button type="submit" class="btn btn-primary" id="runAllBtn">Run All Three</button>
+            <div class="btn-group" role="group" aria-label="Run one search">
+              <button type="button" class="btn" data-algo="bfs">BFS</button>
+              <button type="button" class="btn" data-algo="dfs">DFS</button>
+              <button type="button" class="btn" data-algo="astar">A*</button>
+            </div>
+          </div>
+          <div class="button-row">
+            <button type="button" class="btn btn-quiet" id="anchorBtn">Load Recorded Board</button>
+            <button type="button" class="btn btn-quiet" id="lowBudgetBtn">Set Budget to 50</button>
+          </div>
+          <p class="status" id="labStatus" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="lab-results">
+          <div class="table-scroll" role="region" aria-label="Solver results" tabindex="0">
+            <table class="data">
+              <caption class="sr-only">Results of each search on this board</caption>
+              <thead>
+                <tr><th scope="col">Algorithm</th><th scope="col">Result</th><th scope="col" class="num">Expanded</th><th scope="col" class="num">Max frontier</th><th scope="col" class="num">Time ms</th><th scope="col" class="num">Length</th><th scope="col">Saved</th></tr>
+              </thead>
+              <tbody id="labRows"><tr><td colspan="7" class="muted">No runs yet.</td></tr></tbody>
+            </table>
+          </div>
+          <figure class="chart">
+            <figcaption>Nodes expanded, log scale (fewer is better)</figcaption>
+            <svg id="labChart" viewBox="0 0 520 150" role="img" aria-label="No runs yet"></svg>
+          </figure>
+          <p class="small muted" id="labPath"></p>
+        </div>
+      </div>
+
+      <div class="explain">
+        <h3>How the Three Searches Differ</h3>
+        <dl class="explain-list">
+          <div><dt>BFS</dt><dd>Queue frontier, visited map of every state. Finds the shortest solution but stores every level, so memory grows fast.</dd></div>
+          <div><dt>DFS</dt><dd>Stack frontier with a depth limit and a map of the shallowest depth seen. Finds a solution, not the shortest, and can miss one beyond its limit.</dd></div>
+          <div><dt>A*</dt><dd>Priority queue on moves so far plus Manhattan distance and linear conflict. That estimate never overshoots, so the first solution found is optimal.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============================================================ Stats -->
+    <section class="panel" id="panel-stats" data-panel="stats" aria-labelledby="stats-title" hidden>
+      <div class="panel-head">
+        <h2 id="stats-title" class="h1">Stats</h2>
+        <p class="lede">Every number here is computed from records stored in MySQL, with its sample size.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="block">
+          <h3>Your Runs</h3>
+          <div id="playerStats"><p class="muted">Sign in to see your recorded runs.</p></div>
+          <figure class="chart">
+            <figcaption>Efficiency of your last 10 verified runs (elf's best ÷ your moves)</figcaption>
+            <svg id="effChart" viewBox="0 0 520 140" role="img" aria-label="No verified runs yet"></svg>
+          </figure>
+        </div>
+
+        <div class="block">
+          <h3>Leaderboard</h3>
+          <form class="filters" id="boardFilters">
+            <label>Size <select id="lbSize"><option value="3">3 × 3</option><option value="4" selected>4 × 4</option><option value="6">6 × 6</option><option value="8">8 × 8</option><option value="10">10 × 10</option></select></label>
+            <label>Difficulty <select id="lbDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+            <label class="check"><input type="checkbox" id="lbAssisted"> Assisted Runs</label>
+          </form>
+          <div class="table-scroll" role="region" aria-label="Leaderboard" tabindex="0">
+            <table class="data">
+              <caption class="sr-only">Fewest moves, then fastest time</caption>
+              <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Mode</th><th scope="col" class="num">Moves</th><th scope="col" class="num">Time</th><th scope="col" class="num">Efficiency</th></tr></thead>
+              <tbody id="lbRows"></tbody>
+            </table>
+          </div>
+          <p class="small muted">Ranked by fewest moves, then shorter time, then who finished first.</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>Algorithm Performance, All Stored Runs</h3>
+        <p class="small muted">Means are over solved runs only. Cutoffs are counted separately and never averaged in as solutions.</p>
+        <div class="table-scroll" role="region" aria-label="Algorithm performance" tabindex="0">
+          <table class="data">
+            <thead><tr><th scope="col">Board</th><th scope="col">Algorithm</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Solved</th><th scope="col" class="num">Cutoffs</th><th scope="col" class="num">Mean expanded</th><th scope="col" class="num">Mean ms</th><th scope="col" class="num">Mean length</th></tr></thead>
+            <tbody id="algoRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="block">
+          <h3>Most Played Boards</h3>
+          <ol class="plain-list" id="popularList"></ol>
+        </div>
+        <div class="block">
+          <h3>System Timings</h3>
+          <div class="table-scroll" role="region" aria-label="System timings" tabindex="0">
+            <table class="data">
+              <thead><tr><th scope="col">Event</th><th scope="col" class="num">Count</th><th scope="col" class="num">Mean ms</th><th scope="col" class="num">Max ms</th></tr></thead>
+              <tbody id="systemRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Story -->
+    <section class="panel" id="panel-story" data-panel="story" aria-labelledby="story-title" hidden>
+      <div class="panel-head">
+        <h2 id="story-title" class="h1">The Sorting Engine</h2>
+        <p class="lede">A five-chapter story. Each chapter unlocks when a recorded run meets its requirement, and your place is saved.</p>
+      </div>
+      <ol class="chapters" id="chapterList"></ol>
+      <div class="button-row">
+        <button type="button" class="btn btn-quiet" id="requestChapterBtn">Unlock With Your Last Run</button>
+      </div>
+      <p class="status" id="storyStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ============================================================ Account -->
+    <section class="panel" id="panel-account" data-panel="account" aria-labelledby="account-title" hidden>
+      <div class="panel-head">
+        <h2 id="account-title" class="h1">Account</h2>
+        <p class="lede" id="accountLede">Sign in to record runs, earn gifts and keep your story place.</p>
+      </div>
+
+      <div class="account-grid" id="signedOut">
+        <form class="controls" id="loginForm" novalidate>
+          <h3>Sign In</h3>
+          <div class="field"><label for="loginUser">Username</label><input id="loginUser" name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" spellcheck="false"></div>
+          <div class="field"><label for="loginPass">Password</label><input id="loginPass" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></div>
+          <p class="field-error" id="loginError" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </form>
+        <form class="controls" id="registerForm" novalidate>
+          <h3>Create an Account</h3>
+          <div class="field"><label for="regUser">Username</label><input id="regUser" name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" spellcheck="false" aria-describedby="regUserHelp"><p class="small muted" id="regUserHelp">3 to 24 letters, numbers or underscores.</p></div>
+          <div class="field"><label for="regPass">Password</label><input id="regPass" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" aria-describedby="regPassHelp"><p class="small muted" id="regPassHelp">At least 8 characters.</p></div>
+          <p class="field-error" id="registerError" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary">Create Account</button>
+        </form>
+      </div>
+
+      <div class="account-grid" id="signedIn" hidden>
+        <form class="controls" id="prefsForm">
+          <h3>Preferences</h3>
+          <div class="field">
+            <label for="prefTheme">Theme</label>
+            <select id="prefTheme">
+              <option value="auto">Automatic: time of day, Aurora when earned</option>
+              <option value="day">Always day</option>
+              <option value="night">Always night</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="prefMode">Starting Mode</label><select id="prefMode"><option value="snowfall">Snowfall Village</option><option value="aurora">Aurora Ridge</option><option value="workshop">Toy Workshop</option></select></div>
+            <div class="field"><label for="prefSize">Starting Size</label><select id="prefSize"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="6">6 × 6</option><option value="8">8 × 8</option><option value="10">10 × 10</option></select></div>
+          </div>
+          <label class="check"><input type="checkbox" id="prefNumbers"> Show Tile Numbers</label>
+          <label class="check"><input type="checkbox" id="prefMotion"> Reduce Motion</label>
+          <p class="status" id="prefsStatus" role="status" aria-live="polite"></p>
+          <div class="button-row">
+            <button type="submit" class="btn btn-primary">Save Preferences</button>
+            <button type="button" class="btn" id="logoutBtn">Sign Out</button>
+          </div>
+        </form>
+        <div>
+          <h3>Gifts</h3>
+          <ul class="gifts" id="giftList"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p><span translate="no">Elf AI Workshop</span> · CSC 4370 Project 3 · Tile artwork drawn for this project.</p>
+      <p><span id="connNote">Checking the server…</span></p>
+    </div>
+  </footer>
+</body>
+</html>

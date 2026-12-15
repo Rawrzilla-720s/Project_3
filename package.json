@@ -1,0 +1,10 @@
+{
+  "name": "elf-ai-workshop",
+  "private": true,
+  "description": "Fifteen Puzzle, Elf AI Workshop version (CSC 4370 Project 3)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "test:api": "sh tests/run_api_tests.sh"
+  }
+}
