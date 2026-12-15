@@ -6,7 +6,7 @@ A sliding-tile puzzle on 3×3, 4×4, 6×6, 8×8 and 10×10 boards with three ill
 
 | Link | |
 |---|---|
-| Codd application | `https://codd.cs.gsu.edu/~YOUR_CODD_USER/PATH/` *(fill in after deploying)* |
+| Codd application | https://codd.cs.gsu.edu/~smurugavvel1/WP/PW/Suryaprakash_ElfWorkshop/ |
 | GitHub repository | https://github.com/Rawrzilla-720s/Project_3 |
 | Team video | *(fill in: YouTube unlisted or Drive "anyone with the link")* |
 
