@@ -42,9 +42,18 @@ const state = {
 
 const sound = new Soundscape();
 const $ = (id) => document.getElementById(id);
+// A set of radio buttons used like a <select>: read or set .value, listen for 'change'.
+function radioGroup(name) {
+  const inputs = [...document.querySelectorAll(`input[type="radio"][name="${name}"]`)];
+  return {
+    get value() { const on = inputs.find((i) => i.checked); return on ? on.value : ''; },
+    set value(v) { for (const i of inputs) i.checked = i.value === String(v); },
+    addEventListener(type, fn) { for (const i of inputs) i.addEventListener(type, fn); },
+  };
+}
 const els = {
   board: $('board'), preview: $('preview'), win: $('win'), winDetail: $('winDetail'), status: $('status'),
-  mode: $('modeSelect'), size: $('sizeSelect'), difficulty: $('difficultySelect'), modeNote: $('modeNote'),
+  mode: radioGroup('mode'), size: radioGroup('size'), difficulty: radioGroup('difficulty'), modeNote: $('modeNote'),
   time: $('timeOut'), moves: $('movesOut'), diff: $('difficultyOut'), optimal: $('optimalOut'),
   magicBalance: $('magicBalance'), magicLeft: $('magicLeft'), hint: $('hintBtn'), previewBtn: $('previewBtn'),
   numbers: $('numbersToggle'), seed: $('seedOut'), start: $('startOut'), method: $('methodOut'), session: $('sessionOut'),
@@ -80,6 +89,9 @@ function say(el, text, tone = '') {
   el.classList.toggle('good', tone === 'good');
 }
 const fmtTime = (ms) => (ms / 1000).toFixed(1) + ' s';
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+// Stored times are UTC "YYYY-MM-DD HH:MM:SS"; show the date in the reader's locale.
+const fmtDate = (s) => { const d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? String(s).slice(0, 10) : dateFormat.format(d); };
 const pct = (x) => (x === null || x === undefined ? '–' : Math.round(x * 100) + '%');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const signedIn = () => !!state.user;
@@ -544,13 +556,13 @@ for (const sel of [els.size, els.difficulty]) {
     state.settings.size = Number(els.size.value);
     state.settings.difficulty = els.difficulty.value;
     if (!state.run || state.run.status !== 'playing') newPuzzle();
-    else say(els.status, 'The new size and difficulty apply when you press New puzzle.');
+    else say(els.status, 'The new size and difficulty apply when you press New Puzzle.');
   });
 }
 
 els.soundBtn.addEventListener('click', () => {
   if (sound.on) sound.stop(); else sound.start();
-  els.soundBtn.textContent = sound.on ? 'Stop sound' : 'Start sound';
+  els.soundBtn.textContent = sound.on ? 'Stop Sound' : 'Start Sound';
   els.soundBtn.setAttribute('aria-pressed', String(sound.on));
   if (sound.on && state.run) sound.setComplexity(1 - heuristic(state.run.board) / Math.max(1, state.run.h0));
 });
@@ -599,7 +611,7 @@ function markOnline(ok) {
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'btn btn-quiet';
-    retry.textContent = 'Try again';
+    retry.textContent = 'Try Again';
     retry.addEventListener('click', connect);
     els.banner.append(retry);
   }
@@ -762,7 +774,8 @@ function drawLabChart(results) {
   svg.replaceChildren();
   if (!results.length) { svg.setAttribute('aria-label', 'No runs yet'); return; }
   const NS = 'http://www.w3.org/2000/svg';
-  const rowH = 24, left = 70, width = 400;
+  // Leave room on the right for the longest value label, e.g. "200,000 (cutoff)".
+  const rowH = 26, left = 44, width = 320;
   svg.setAttribute('viewBox', `0 0 520 ${results.length * rowH + 10}`);
   const maxLog = Math.max(...results.map((r) => Math.log10(Math.max(1, r.expanded) + 1)), 1);
   results.forEach((r, i) => {
@@ -773,7 +786,7 @@ function drawLabChart(results) {
     const bar = document.createElementNS(NS, 'rect');
     const w = Math.max(2, (Math.log10(r.expanded + 1) / maxLog) * width);
     bar.setAttribute('x', String(left)); bar.setAttribute('y', String(y));
-    bar.setAttribute('width', String(w)); bar.setAttribute('height', '18');
+    bar.setAttribute('width', String(w)); bar.setAttribute('height', '18'); bar.setAttribute('rx', '3');
     bar.setAttribute('class', 'bar' + (r.status === 'cutoff' ? ' cut' : ''));
     const val = document.createElementNS(NS, 'text');
     val.setAttribute('x', String(left + w + 6)); val.setAttribute('y', String(y + 14));
@@ -950,13 +963,18 @@ async function loadStory() {
   list.replaceChildren();
   for (const ch of res.data.chapters) {
     const li = document.createElement('li');
-    li.className = ch.unlocked ? '' : 'locked';
+    const isNext = !ch.unlocked && ch.chapter === storyLevel + 1;
+    li.className = ch.unlocked ? 'unlocked' : isNext ? 'next' : 'locked';
+    const num = document.createElement('span');
+    num.className = 'ch-num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = String(ch.chapter).padStart(2, '0');
     const label = document.createElement('p');
     label.className = 'ch-label';
-    label.textContent = `Chapter ${ch.chapter}` + (ch.unlocked ? '' : ch.chapter === storyLevel + 1 ? ' · next' : ' · locked');
+    label.textContent = `Chapter ${ch.chapter} · ` + (ch.unlocked ? 'Unlocked' : isNext ? 'Next' : 'Locked');
     const h = document.createElement('h3');
-    h.textContent = ch.unlocked ? ch.title : ch.chapter === storyLevel + 1 ? ch.title : 'Locked chapter';
-    li.append(label, h);
+    h.textContent = ch.unlocked || isNext ? ch.title : 'Locked Chapter';
+    li.append(num, label, h);
     if (ch.unlocked) {
       const p = document.createElement('p');
       p.textContent = ch.body;
@@ -971,7 +989,7 @@ async function loadStory() {
       if (ch.chapter === storyLevel + 1) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'btn';
-        b.textContent = 'Set up this puzzle';
+        b.textContent = 'Set Up This Puzzle';
         b.addEventListener('click', () => {
           if (r.mode) els.mode.value = r.mode;
           els.size.value = String(r.min_size);
@@ -1097,7 +1115,7 @@ async function loadGifts() {
     li.className = g.earned ? '' : 'locked';
     li.innerHTML = GIFT_ICON + '<strong></strong><span></span>';
     li.querySelector('strong').textContent = g.name + (g.earned ? '' : ' · not yet');
-    li.querySelector('span').textContent = g.description + (g.earned ? ` Earned ${g.earned_at.slice(0, 10)}.` : '');
+    li.querySelector('span').textContent = g.description + (g.earned ? ` Earned ${fmtDate(g.earned_at)}.` : '');
     list.append(li);
   }
 }
